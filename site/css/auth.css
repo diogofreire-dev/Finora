@@ -228,6 +228,8 @@ a { color: inherit; }
 .au-foot { margin: 22px 0 0; text-align: center; color: var(--au-muted); font-size: 14px; }
 .au-foot a, .au-foot .au-linkbtn { color: var(--au-text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--au-gold); text-underline-offset: 3px; }
 .au-foot a:hover { text-decoration-thickness: 2px; }
+.au-foot.au-demo { margin-top: 10px; }
+.au-foot.au-demo i { color: var(--au-gold); margin-right: 2px; }
 .au-stack { display: grid; gap: 10px; }
 .au-muted { color: var(--au-muted); }
 .au-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -340,7 +340,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 [[$messageType, $message], $openForm] = $_SESSION['flash_settings'] ?? [['', ''], null];
 unset($_SESSION['flash_settings']);
 
-$currentTheme = valid_theme($settings['theme'] ?? 'light');
+$currentTheme = valid_theme(demo_pref('theme') ?? $settings['theme'] ?? 'light');   // na demo, o tema desta visita
 $currentBg    = getUserBackground($pdo, $uid);
 $avatarFile   = $user['avatar_path'] ? __DIR__ . '/../' . $user['avatar_path'] : null;
 $avatarUrl    = $avatarFile && is_file($avatarFile) ? '../' . $user['avatar_path'] . '?v=' . filemtime($avatarFile) : null;

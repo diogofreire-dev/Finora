@@ -96,6 +96,8 @@ O `schema.sql` pode correr-se mais do que uma vez: cria o que falta e nunca apag
 
 Cria a conta `demo@finora.test` com 14 meses de transações, cartões, orçamentos, lembretes e poupanças. A palavra-passe aparece no fim (é nova em cada execução).
 
+É também a conta do botão **Experimentar sem conta** (`site/auth/demo.php`): entra-se sem palavra-passe e a conta é só de leitura. O servidor recusa qualquer gravação (`site/helpers/demo.php`, chamado pelo `auth.php`). Tema, fundo e língua ficam só na sessão de quem está a ver. Em produção, o cron repõe-na todas as noites com `seed_demo.php --quiet`.
+
 **5. Abrir**
 
 Liga o Apache e o MySQL no XAMPP e abre <http://localhost/Finora/>.

@@ -93,9 +93,9 @@ $features = [
         <p class="ln-lead"><?= te('Junta os teus cartões, regista os gastos e define orçamentos. A Finora mostra-te o mês inteiro num só ecrã, de graça.') ?></p>
         <div class="ln-cta">
           <a href="auth/register.php" class="ln-btn ln-btn-main ln-btn-lg"><?= te('Criar conta grátis') ?></a>
-          <a href="auth/login.php" class="ln-btn ln-btn-quiet ln-btn-lg"><?= te('Já tenho conta') ?></a>
+          <a href="auth/demo.php" class="ln-btn ln-btn-quiet ln-btn-lg" rel="nofollow"><i class="bi bi-eye" aria-hidden="true"></i> <?= te('Experimentar sem conta') ?></a>
         </div>
-        <p class="ln-note"><?= te('Sem cartão de crédito para te registares. Entras com email ou com Google.') ?></p>
+        <p class="ln-note"><?= te('A demonstração abre uma conta de exemplo com meses de dados, sem registo. Para a tua, basta email ou Google.') ?></p>
       </div>
 
       <div class="ln-stage" id="cardStage">

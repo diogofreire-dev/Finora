@@ -357,6 +357,8 @@ sudo install -d -m 750 -o www-data -g adm /var/log/finora
 ```cron
 # Lembretes por email, todos os dias às 8h
 0 8 * * *  www-data  php /var/www/finora/cron/send_reminders.php >> /var/log/finora/cron.log 2>&1
+# Repõe a conta de demonstração ("Experimentar sem conta") às 4h30, com as datas do dia
+30 4 * * *  www-data  php /var/www/finora/database/seed_demo.php --quiet >> /var/log/finora/cron.log 2>&1
 # Backup diário da base de dados às 3h, guarda 14 dias
 0 3 * * *  root  mysqldump --single-transaction pap | gzip > /var/backups/finora/pap-$(date +\%F).sql.gz && find /var/backups/finora -name 'pap-*.sql.gz' -mtime +14 -delete
 ```
@@ -389,12 +391,13 @@ curl -s -o /dev/null -w "%{http_code}\n" https://<dominio>/composer.json    # 40
 curl -sI https://<dominio>/site/ | grep -iE "strict-transport|server|x-powered"   # HSTS sim, sem versões
 ```
 
-Todas as páginas com sessão iniciada, numa conta demo que é apagada no fim (a palavra-passe nunca sai do servidor):
+Todas as páginas com sessão iniciada, na conta demo (a palavra-passe nunca sai do servidor). Com a conta demo,
+o smoke test confirma também que ela é só de leitura e que o *Experimentar sem conta* funciona. A conta fica:
+é a do botão da página inicial, e o cron repõe-na todas as noites.
 
 ```bash
 P=$(sudo -u www-data sh -c 'cd /var/www/finora && php database/seed_demo.php' | sed -nE 's/.*Palavra-passe: *(.+)$/\1/p')
 sudo bash /var/www/finora/tests/smoke.sh https://<dominio>/site demo@finora.test "$P"; unset P
-sudo mysql pap -e "DELETE FROM users WHERE email='demo@finora.test'"
 ```
 
 E testa a configuração TLS em <https://www.ssllabs.com/ssltest/> (objetivo: A).

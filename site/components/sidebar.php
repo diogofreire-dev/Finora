@@ -207,6 +207,7 @@ $_initial  = strtoupper(mb_substr($_username !== '' ? $_username : 'U', 0, 1));
     </div>
   </div>
 </header>
+<?= function_exists('demo_banner') ? demo_banner($_sp) : '' ?>
 
 <aside class="sidebar" id="appSidebar" aria-label="<?= te('Menu principal') ?>" aria-hidden="true">
   <div class="sidebar-top">

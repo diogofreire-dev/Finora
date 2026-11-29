@@ -1524,4 +1524,20 @@ return [
     'Para responder, a Finora envia à Groq (o serviço de IA) a tua pergunta, um resumo deste mês e, quando o assistente precisa, as transações, orçamentos, metas ou cartões que procura. Não envia o teu nome nem o teu email. O assistente só consegue ler os teus dados, nunca alterá-los. As respostas podem ter erros e não são aconselhamento financeiro.' => 'To answer, Finora sends Groq (the AI service) your question, a summary of this month and, when the assistant needs them, the transactions, budgets, goals or cards it looks up. It doesn’t send your name or email. The assistant can only read your data, never change it. Answers may contain mistakes and are not financial advice.',
     'A tua pergunta, um resumo do mês e, quando o assistente precisa, transações, orçamentos, metas e cartões (descrições, nomes e valores). Sem nome nem email.' => 'Your question, a summary of the month and, when the assistant needs them, transactions, budgets, goals and cards (descriptions, names and amounts). No name or email.',
     'O assistente está com muitos pedidos. Tenta outra vez daqui a um minuto.' => 'The assistant is busy. Please try again in a minute.',
+
+    // Modo demonstração (helpers/demo.php, auth/demo.php)
+    'Experimentar sem conta' => 'Try it without an account',
+    'A demonstração abre uma conta de exemplo com meses de dados, sem registo. Para a tua, basta email ou Google.' => 'The demo opens a sample account with months of data, no sign-up. For your own, all you need is email or Google.',
+    'Demasiadas entradas na demonstração a partir desta ligação. Tenta mais tarde.' => 'Too many demo sign-ins from this connection. Try again later.',
+    'A demonstração não está disponível neste momento. Tenta daqui a pouco.' => "The demo isn't available right now. Try again in a little while.",
+    'Isto não está disponível na demonstração: podes ver tudo, mas não gravar nem usar o assistente IA. Cria uma conta grátis para usares a Finora a sério.' => "That isn't available in the demo: you can look at everything, but not save or use the AI assistant. Create a free account to use Finora for real.",
+    'Demasiadas pesquisas na demonstração. Espera uns minutos.' => 'Too many searches in the demo. Wait a few minutes.',
+    'Tema alterado só nesta visita.' => 'Theme changed for this visit only.',
+    'Fundo alterado só nesta visita.' => 'Background changed for this visit only.',
+    'Língua alterada só nesta visita.' => 'Language changed for this visit only.',
+    'Isto não foi guardado: na demonstração só se pode ver. Cria uma conta para guardares os teus dados.' => "That wasn't saved: the demo is view-only. Create an account to keep your own data.",
+    'Estás numa conta de demonstração. Podes ver tudo, mas nada do que mudares fica guardado.' => "You're in a demo account. You can look at everything, but nothing you change is saved.",
+    'Não foi guardado: isto é uma demonstração.' => 'Not saved: this is a demo.',
+    'Conta de demonstração: nada fica guardado.' => 'Demo account: nothing is saved.',
+    'Criar a minha conta' => 'Create my account',
 ];

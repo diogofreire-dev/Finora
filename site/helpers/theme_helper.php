@@ -11,6 +11,8 @@ function valid_theme(?string $theme): string {
 }
 
 function getUserTheme($pdo, $user_id) {
+    // Conta de demonstração: o tema escolhido nesta visita (helpers/demo.php)
+    if (function_exists('demo_pref') && demo_pref('theme')) return valid_theme(demo_pref('theme'));
     if (!$user_id) {
         return 'light';
     }
@@ -46,6 +48,7 @@ function valid_background(?string $bg): string {
 }
 
 function getUserBackground($pdo, $user_id): string {
+    if (function_exists('demo_pref') && demo_pref('background')) return valid_background(demo_pref('background'));
     if (!$user_id) return 'constelacao';
     try {
         $stmt = $pdo->prepare('SELECT background FROM user_settings WHERE user_id = :uid');

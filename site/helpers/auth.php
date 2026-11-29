@@ -19,7 +19,7 @@ if (empty($_SESSION['user_id'])) {
 require_once __DIR__ . '/../../config/db.php';
 // Na mesma consulta vêm a moeda e a língua da conta (user_settings pode ainda não ter linha: LEFT JOIN)
 // e o estado da subscrição do Finora Pro (sem linha em subscriptions = plano grátis)
-$__userCheck = $pdo->prepare('SELECT s.currency, s.language, s.onboarded, p.status AS plan_status
+$__userCheck = $pdo->prepare('SELECT u.email, s.currency, s.language, s.onboarded, p.status AS plan_status
                               FROM users u LEFT JOIN user_settings s ON s.user_id = u.id
                               LEFT JOIN subscriptions p ON p.user_id = u.id WHERE u.id = :id');
 $__userCheck->execute([':id' => (int) $_SESSION['user_id']]);
@@ -36,6 +36,11 @@ unset($__userCheck);
 require_once __DIR__ . '/csrf.php';
 csrf_verify();
 
+// Conta de demonstração (helpers/demo.php): só de leitura. O demo_guard() mais abaixo recusa os POST
+// antes de a página correr.
+require_once __DIR__ . '/demo.php';
+define('FINORA_DEMO', $__userRow['email'] === DEMO_EMAIL);
+
 // Verificação de dono dos recursos (IDOR) — ver owned_card_id()
 require_once __DIR__ . '/ownership.php';
 
@@ -44,6 +49,9 @@ require_once __DIR__ . '/format.php';
 set_user_currency($__userRow['currency'] ?? null);
 // Sem linha em user_settings, fica a língua detetada (cookie / browser)
 if (!empty($__userRow['language'])) set_lang($__userRow['language']);
+// Na demo, a língua escolhida nesta visita (guardada só na sessão)
+if (demo_pref('language')) set_lang(demo_pref('language'));
+demo_guard($pdo);   // depois da língua, para o aviso sair na língua de quem está a ver
 // Conta nova (sem definições ou com onboarded = 0): o dashboard manda-a primeiro para as boas-vindas
 define('FINORA_NEEDS_WELCOME', (int) ($__userRow['onboarded'] ?? 0) === 0);
 // Plano da conta (ver plan.php): as páginas do Pro chamam require_pro()
