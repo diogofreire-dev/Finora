@@ -4,11 +4,15 @@
 // Uso (no terminal, na pasta do projeto):
 //   /Applications/XAMPP/xamppfiles/bin/php database/seed_demo.php        (14 meses de dados)
 //   /Applications/XAMPP/xamppfiles/bin/php database/seed_demo.php 6      (só 6 meses)
+//   php database/seed_demo.php --quiet                                    (sem mostrar a palavra-passe: o cron
+//                                                                           que repõe a demo todas as noites)
 //
 // - Só corre no terminal (a pasta database/ também está bloqueada na web pelo .htaccess).
 // - Nunca toca noutras contas: apaga e volta a criar só demo@finora.test.
 // - As datas são relativas a hoje (relógio do MySQL), por isso funciona em qualquer mês.
-// - No fim mostra a palavra-passe (nova a cada execução).
+// - No fim mostra a palavra-passe (nova a cada execução), exceto com --quiet.
+// - É a conta do "Experimentar sem conta" (site/helpers/demo.php): só de leitura na app,
+//   por isso tem de existir em produção. O cron corre este script todas as noites.
 // - Inclui poupanças (se a tabela savings existir: database/migration_savings.sql).
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -21,7 +25,9 @@ const DEMO_EMAIL = 'demo@finora.test';
 mt_srand(2026);                                   // mesmos dados a cada execução
 
 $today = new DateTimeImmutable((string) $pdo->query('SELECT CURDATE()')->fetchColumn());
-$months = max(1, min(36, (int) ($argv[1] ?? 14)));   // 14 meses: dá para comparar com o ano anterior
+$quiet = in_array('--quiet', $argv, true);
+$numArg = array_values(array_filter(array_slice($argv, 1), 'ctype_digit'))[0] ?? 14;
+$months = max(1, min(36, (int) $numArg));   // 14 meses: dá para comparar com o ano anterior
 $start = $today->modify('first day of this month')->modify('-' . ($months - 1) . ' months');
 $monthStart = $today->modify('first day of this month');
 $hasAnchor = (bool) $pdo->query("SHOW COLUMNS FROM payment_reminders LIKE 'anchor_day'")->fetch();
@@ -205,6 +211,11 @@ try {
 }
 
 $n = $pdo->prepare('SELECT COUNT(*) FROM transactions WHERE user_id = :u');
+if ($quiet) {
+    $n->execute([':u' => $uid]);
+    echo date('Y-m-d H:i') . " demo reposta (id $uid, {$n->fetchColumn()} transações)\n";
+    exit;
+}
 $n->execute([':u' => $uid]);
 echo "Conta demo criada (id $uid) com {$n->fetchColumn()} transações desde {$start->format('d/m/Y')}.\n";
 echo "  Email:         " . DEMO_EMAIL . "\n";

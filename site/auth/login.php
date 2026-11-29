@@ -27,6 +27,10 @@ const LOGIN_DUMMY_HASH = '$2y$10$KmytJahFyjj4PSyNTz7n6eHlpKhKP7AXbBIApRcE9mA25uC
 $errors = [];
 $email  = '';
 
+if (!empty($_SESSION['login_error'])) {          // ex.: auth/demo.php sem conta demo
+    $errors[] = $_SESSION['login_error'];
+    unset($_SESSION['login_error']);
+}
 if (!empty($_SESSION['google_error'])) {
     $errors[] = $_SESSION['google_error'];
     unset($_SESSION['google_error']);
@@ -134,5 +138,6 @@ auth_page_start(t('Entrar'), [
         </form>
 
         <p class="au-foot"><?= te('Ainda não tens conta?') ?> <a href="register.php"><?= te('Criar conta') ?></a></p>
+        <p class="au-foot au-demo"><a href="demo.php" rel="nofollow"><i class="bi bi-eye" aria-hidden="true"></i> <?= te('Experimentar sem conta') ?></a></p>
       </div>
 <?php auth_page_end(); ?>

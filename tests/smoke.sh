@@ -63,4 +63,22 @@ for p in dashboard.php pages/transactions.php pages/create_transaction.php pages
   check "$p"
 done
 
+# Conta de demonstração (helpers/demo.php): tem de ser só de leitura
+if [[ "$EMAIL" == "demo@finora.test" ]]; then
+  t2="$(curl -s -b "$JAR" -c "$JAR" "$BASE/pages/settings.php" | grep -oE 'name="csrf_token" value="[a-f0-9]+"' | head -1 | sed -E 's/.*value="([a-f0-9]+)"/\1/' || true)"
+  # Formulário normal: não grava e volta para trás (303)
+  code="$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{http_code}' --data-urlencode "csrf_token=$t2" \
+    --data-urlencode "action=update_income" --data-urlencode "monthly_income=1" "$BASE/pages/settings.php")"
+  [[ "$code" == 303 ]] && echo "✓ demo: formulário recusado (303)" || { echo "✗ demo: um POST de formulário devolveu $code (esperado 303)"; fail=1; }
+  # fetch() à espera de JSON (ex.: assistente IA): 403 com a explicação
+  body="$(curl -s -b "$JAR" -c "$JAR" -w '\n%{http_code}' -H "X-CSRF-Token: $t2" -H 'Accept: application/json' \
+    --data-urlencode "message=olá" "$BASE/pages/fdata.php")"
+  [[ "${body##*$'\n'}" == 403 && "$body" == *'"demo":true'* ]] && echo "✓ demo: pedido à IA recusado (403)" || { echo "✗ demo: o pedido à IA não foi recusado"; fail=1; }
+  # "Experimentar sem conta" entra direto no painel
+  JAR2="$(mktemp)"
+  loc="$(curl -s -b "$JAR2" -c "$JAR2" -o /dev/null -w '%{redirect_url}' "$BASE/auth/demo.php")"
+  rm -f "$JAR2"
+  [[ "$loc" == *dashboard.php* ]] && echo "✓ demo: Experimentar sem conta" || { echo "✗ demo: auth/demo.php redirecionou para ${loc:-nada}"; fail=1; }
+fi
+
 exit $fail

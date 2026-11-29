@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../config/EmailService.php';
 require_once __DIR__ . '/../helpers/csrf.php';
 require_once __DIR__ . '/../helpers/throttle.php';
 require_once __DIR__ . '/../helpers/auth_layout.php';
+require_once __DIR__ . '/../helpers/demo.php';
 
 // Limites: por ligação (alguém a experimentar muitos emails) e por email (encher a caixa de alguém)
 const FORGOT_IP_MAX    = 5;
@@ -31,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = $stmt->fetch();
 
         // Se o limite por email for atingido não se envia nada, mas a resposta é a mesma
-        if ($user && throttle_allow($pdo, 'forgot_email', $email, FORGOT_EMAIL_MAX, FORGOT_MINUTES)) {
+        if ($user && $user['email'] !== DEMO_EMAIL && throttle_allow($pdo, 'forgot_email', $email, FORGOT_EMAIL_MAX, FORGOT_MINUTES)) {
             // O link leva o token; a base de dados guarda só o hash dele.
             // Quem tiver uma cópia da base de dados não consegue usar os links.
             $token = bin2hex(random_bytes(32));

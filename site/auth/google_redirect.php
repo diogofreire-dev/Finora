@@ -6,6 +6,14 @@ require_once __DIR__ . '/../../config/google_oauth.php';
 
 // Modo vincular conta
 if (isset($_GET['link']) && !empty($_SESSION['user_id'])) {
+    // A conta de demonstração é partilhada: ligá-la a um Google dava a alguém uma entrada só sua
+    require_once __DIR__ . '/../../config/db.php';
+    require_once __DIR__ . '/../helpers/demo.php';
+    if (demo_user_id($pdo) === (int) $_SESSION['user_id']) {
+        $_SESSION['demo_notice'] = 1;
+        header('Location: ../pages/settings.php');
+        exit;
+    }
     $_SESSION['google_link_uid'] = $_SESSION['user_id'];
 }
 
