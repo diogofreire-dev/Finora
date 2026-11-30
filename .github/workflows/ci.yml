@@ -38,7 +38,9 @@ jobs:
       - name: Análise (meses comparados entre anos)
         run: php tests/analytics_compare_test.php
       - name: Emails sem emojis
-        run: php tests/emails_sem_emojis_test.php
+        run: |
+          cp -n config/brevo.example.php config/brevo.php   # o EmailService carrega-o; o modelo não tem chaves
+          php tests/emails_sem_emojis_test.php
 
   secrets:
     name: Segredos (gitleaks)
