@@ -134,6 +134,7 @@ Entra com a conta demo e abre todas as páginas. Falha se alguma não responder 
 config/        ligação à BD e chaves (os .php reais estão fora do git)
 cron/          envio de lembretes por email
 database/      schema.sql, migrações e seed_demo.php
+docs/          instalação no Azure, email, lembretes, NIF e segurança da IA (índice em docs/README.md)
 tests/         smoke.sh (abre todas as páginas com sessão iniciada)
 site/
   auth/        login, registo, Google, recuperação e verificação

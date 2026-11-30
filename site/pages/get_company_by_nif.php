@@ -9,7 +9,7 @@ require_once __DIR__ . '/../helpers/nif_lookup.php';
 
 header('Content-Type: application/json');
 
-// Cada pesquisa pode ir a um site externo (nif.pt tem uma quota pequena), por isso
+// Cada pesquisa pode ir a um serviço externo (o VIES da Comissão Europeia), por isso
 // limitamos quantas uma sessão pode fazer: 30 em cada 10 minutos.
 const NIF_LOOKUPS_MAX    = 30;
 const NIF_LOOKUPS_WINDOW = 600;
