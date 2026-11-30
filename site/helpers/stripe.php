@@ -108,15 +108,33 @@ function stripe_store_subscription(PDO $pdo, array $sub, ?int $uidHint = null): 
     }
     $uid = (int) $uid;
 
-    // Nas versões recentes da API o fim do período está em cada item da subscrição
-    $end = $sub['current_period_end'] ?? ($sub['items']['data'][0]['current_period_end'] ?? null);
+    ['end' => $end, 'cancel' => $cancel] = stripe_subscription_period($sub);
     $pdo->prepare('INSERT INTO subscriptions (user_id, stripe_customer_id, stripe_subscription_id, status, current_period_end, cancel_at_period_end)
                    VALUES (:u, :c, :s, :st, :e, :x)
                    ON DUPLICATE KEY UPDATE stripe_customer_id = VALUES(stripe_customer_id), stripe_subscription_id = VALUES(stripe_subscription_id),
                        status = VALUES(status), current_period_end = VALUES(current_period_end), cancel_at_period_end = VALUES(cancel_at_period_end)')
         ->execute([':u' => $uid, ':c' => $customer, ':s' => $sub['id'], ':st' => substr((string) ($sub['status'] ?? 'none'), 0, 32),
-                   ':e' => $end ? date('Y-m-d H:i:s', (int) $end) : null, ':x' => !empty($sub['cancel_at_period_end']) ? 1 : 0]);
+                   ':e' => $end ? date('Y-m-d H:i:s', $end) : null, ':x' => $cancel ? 1 : 0]);
     return $uid;
+}
+
+/**
+ * Até quando a subscrição está paga e se já tem fim marcado.
+ * O Stripe marca o cancelamento de duas formas:
+ *   - cancel_at_period_end = true (o modo antigo);
+ *   - cancel_at = data do fim, com cancel_at_period_end = false. É o que o portal do cliente faz nas
+ *     subscrições em billing_mode "flexible" (as que o checkout cria hoje).
+ * Antes só se lia a primeira, por isso quem cancelava no portal continuava a ver "Renova a …".
+ * Com um fim marcado, a data que conta é essa (é quando o Pro acaba), seja antes ou depois do período atual.
+ */
+function stripe_subscription_period(array $sub): array {
+    // Nas versões recentes da API o fim do período está em cada item da subscrição
+    $periodEnd = $sub['current_period_end'] ?? ($sub['items']['data'][0]['current_period_end'] ?? null);
+    $cancelAt  = !empty($sub['cancel_at']) ? (int) $sub['cancel_at'] : null;
+    return [
+        'end'    => $cancelAt ?? ($periodEnd ? (int) $periodEnd : null),
+        'cancel' => !empty($sub['cancel_at_period_end']) || $cancelAt !== null,
+    ];
 }
 
 // Lê a subscrição ao Stripe (estado atual, não o do evento) e guarda-a.
