@@ -450,7 +450,12 @@ $since        = strtotime($user['created_at']);
     .st-foot { margin-top: 8px; font-size: 13px; color: var(--fn-muted); text-align: right; }
 
     @media (prefers-reduced-motion: reduce) { .st-switch, .st-switch::after, .pw-meter i { transition: none; } }
-    @media (max-width: 760px) {
+    /* Telemóvel: o texto de cada linha fica com a largura toda (ao lado do ícone) e o campo ou o botão
+       desce para a linha de baixo. Antes ficavam lado a lado e o texto encolhia até uma palavra por linha. */
+    @media (max-width: 600px) {
+      .st-row { flex-wrap: wrap; row-gap: 12px; }
+      .main-content .st-row > .pg-grow { flex: 1 1 calc(100% - 64px); }   /* .main-content: o finora.css vem depois e tem .main-content .pg-grow */
+      .main-content .st-row > .st-currency { flex: 1 1 140px; min-width: 0; }
     }
     @media (max-width: 520px) {
       .st-profile { flex-wrap: wrap; }
