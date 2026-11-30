@@ -60,9 +60,11 @@ function notif_generate(PDO $pdo, int $uid, bool $force = false): void {
     $on = fn(string $t) => !empty($prefs[$t]);
     $today = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
 
-    // Pagamentos: a vencer (dentro dos dias de aviso) e em atraso
+    // Pagamentos: a vencer (dentro dos dias de aviso) e em atraso.
+    // "A vencer" só para os lembretes com o método "Notificação" ou "Ambos" (com "Email" o aviso vai
+    // pelo cron/send_reminders.php). "Em atraso" aparece sempre: não há email para isso.
     if ($on('payment_due') || $on('payment_overdue')) {
-        $st = $pdo->prepare("SELECT id, name, amount, due_date, DATEDIFF(due_date, CURDATE()) AS d, notify_days_before
+        $st = $pdo->prepare("SELECT id, name, amount, due_date, DATEDIFF(due_date, CURDATE()) AS d, notify_days_before, notify_method
                              FROM payment_reminders WHERE user_id = :u AND active = 1 AND COALESCE(paid, 0) = 0
                                AND due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)");
         $st->execute([':u' => $uid]);
@@ -71,7 +73,7 @@ function notif_generate(PDO $pdo, int $uid, bool $force = false): void {
             if ($d < 0 && $on('payment_overdue')) {
                 notif_add($pdo, $uid, 'payment_overdue', "late:{$r['id']}:{$r['due_date']}", t('{name} está em atraso', ['name' => $r['name']]),
                     t(abs($d) > 1 ? '{amount} venceram há {n} dias. Marca como pago quando pagares.' : '{amount} venceram há 1 dia. Marca como pago quando pagares.', ['amount' => fmt_money($r['amount']), 'n' => abs($d)]), ['reminder_id' => (int) $r['id']]);
-            } elseif ($d >= 0 && $d <= (int) $r['notify_days_before'] && $on('payment_due')) {
+            } elseif ($d >= 0 && $d <= (int) $r['notify_days_before'] && $on('payment_due') && in_array($r['notify_method'], ['site', 'both'], true)) {
                 notif_add($pdo, $uid, 'payment_due', "due:{$r['id']}:{$r['due_date']}", t($d === 0 ? '{name} vence hoje' : ($d === 1 ? '{name} vence amanhã' : '{name} vence em {n} dias'), ['name' => $r['name'], 'n' => $d]),
                     t('{amount} a pagar.', ['amount' => fmt_money($r['amount'])]), ['reminder_id' => (int) $r['id']]);
             }
@@ -183,7 +185,8 @@ function notif_savings_milestone(PDO $pdo, int $uid, ?array $byGoal = null): voi
 function notif_link(array $n): string {
     $d = json_decode((string) ($n['data'] ?? ''), true) ?: [];
     return match ($n['type']) {
-        'payment_due', 'payment_overdue'  => 'pages/reminders.php#calendario',
+        'payment_due', 'payment_overdue',
+        'payment_reminder'                => 'pages/reminders.php#calendario',   // payment_reminder: avisos antigos do cron
         'budget_warning', 'budget_exceeded' => 'pages/budgets.php',
         'card_over_limit'                 => 'pages/cards.php' . (isset($d['card_id']) ? '#card-' . (int) $d['card_id'] : ''),
         'goal_behind', 'goal_done'        => 'pages/futuro.php' . (isset($d['goal_id']) ? '#g' . (int) $d['goal_id'] : ''),

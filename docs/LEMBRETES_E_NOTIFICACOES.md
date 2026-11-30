@@ -10,12 +10,22 @@ Cada lembrete (`payment_reminders`, página `site/pages/reminders.php`) tem:
 - `notify_days_before`: quantos dias antes avisar (0, 1, 3 ou 7);
 - `notify_method`: `email`, `site` ou `both`.
 
-O `cron/send_reminders.php` corre todos os dias às 08:00 (ver `/etc/cron.d/finora` em
-[DEPLOY_AZURE.md](DEPLOY_AZURE.md)). Escolhe os lembretes ativos que vencem dentro do prazo e que ainda
-não foram avisados hoje (`last_notification_sent`) e:
+Quem avisa depende do método:
 
-- com `email` ou `both`, envia o email pela Brevo (ver [EMAIL_SYSTEM.md](EMAIL_SYSTEM.md));
-- com `site` ou `both`, cria uma notificação do tipo `payment_reminder`.
+| Método | Email (cron) | Sino (`payment_due`) |
+|---|---|---|
+| Email (`email`) | sim | não |
+| Notificação (`site`) | não | sim |
+| Ambos (`both`) | sim | sim |
+
+O `cron/send_reminders.php` corre todos os dias às 08:00 (ver `/etc/cron.d/finora` em
+[DEPLOY_AZURE.md](DEPLOY_AZURE.md)) e **só envia emails**, pela Brevo (ver [EMAIL_SYSTEM.md](EMAIL_SYSTEM.md)).
+Escolhe os lembretes ativos, por pagar, com o método `email` ou `both`, que vencem dentro do prazo e
+que ainda não foram avisados hoje (`last_notification_sent`).
+
+O aviso no sino é criado só pelo `helpers/notifications.php` (secção seguinte), uma vez por pagamento.
+Até novembro de 2026 o cron também criava avisos do tipo `payment_reminder`, um por dia, e o mesmo
+pagamento aparecia repetido no sino.
 
 O script só corre pela linha de comandos, nunca por um pedido web. Registo: `/var/log/finora/cron.log`
 no servidor. Para testar no computador:
@@ -31,7 +41,8 @@ página que cada pessoa abre em cada dia, `notif_generate()` verifica a conta e 
 
 | Tipo | Quando |
 |---|---|
-| `payment_due` / `payment_overdue` | Pagamento a vencer ou em atraso |
+| `payment_due` | Pagamento a vencer, nos lembretes com o método Notificação ou Ambos |
+| `payment_overdue` | Pagamento em atraso (em todos os lembretes: não há email para isto) |
 | `budget_warning` / `budget_exceeded` | Orçamento a 80 % ou ultrapassado |
 | `card_over_limit` | Cartão acima do limite |
 | `goal_behind` / `goal_done` | Meta atrasada ou cumprida |
