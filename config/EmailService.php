@@ -168,12 +168,12 @@ HTML;
     }
 
     // Faixa azul-marinho com o nome Finora em creme e o título do email. O $emoji fica como pequeno símbolo.
-    private function header(string $emoji, string $title, string $subtitle = ''): string {
+    private function header(string $title, string $subtitle = ''): string {
         $title = $this->L($title); $subtitle = $subtitle !== '' ? $this->L($subtitle) : '';
         $sub = $subtitle ? "<div style='font-size:15px;line-height:1.5;color:#c9cfdc;margin-top:8px'>{$subtitle}</div>" : '';
         return <<<HTML
         <tr><td style="background:#14213d;padding:28px 32px 30px;border-radius:18px 18px 0 0">
-          <div style="font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1;color:#f3e7c8;letter-spacing:0.2px">Finora<span style="color:#e2b04a">&#8599;</span></div>
+          <div style="font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1;color:#f3e7c8;letter-spacing:0.2px">Finora<span style="color:#e2b04a">&#8599;&#xFE0E;</span></div>
           <div style="height:2px;width:40px;background:#e2b04a;margin:16px 0 18px;border-radius:2px"></div>
           <div style="font-size:24px;font-weight:700;line-height:1.25;color:#ffffff;letter-spacing:-0.3px">{$title}</div>
           {$sub}
@@ -188,7 +188,7 @@ HTML;
     // ── Templates ────────────────────────────────────────────────────────
 
     private function tplVerification(string $username, string $code): string {
-        $h = $this->header('✉️', 'Confirma a tua conta', 'Introduz o código abaixo para ativares a tua conta');
+        $h = $this->header('Confirma a tua conta', 'Introduz o código abaixo para ativares a tua conta');
         $body = $h . <<<HTML
         <tr><td style="padding:40px 32px 32px">
           <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username)}</p>
@@ -201,7 +201,7 @@ HTML;
 
           <!-- Info box -->
           <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fef9e7;border:1px solid #f59e0b;border-radius:10px;margin-bottom:24px"><tr><td style="padding:14px 18px">
-            <div style="font-size:13px;font-weight:600;color:#92400e;margin-bottom:3px">{$this->L('⏱ Código temporário')}</div>
+            <div style="font-size:13px;font-weight:600;color:#92400e;margin-bottom:3px">{$this->L('Código temporário')}</div>
             <div style="font-size:13px;color:#b45309">{$this->L('Este código é válido durante 15 minutos. Não o partilhes com ninguém.')}</div>
           </td></tr></table>
 
@@ -213,7 +213,7 @@ HTML;
 
     private function tplWelcome(string $username): string {
         $dashUrl = $this->baseUrl . '/dashboard.php';
-        $h = $this->header('🎉', 'Bem-vindo à Finora!', 'A tua conta está verificada e pronta a usar');
+        $h = $this->header('Bem-vindo à Finora!', 'A tua conta está verificada e pronta a usar');
         $body = $h . <<<HTML
         <tr><td style="padding:40px 32px 32px">
           <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username)}</p>
@@ -223,20 +223,20 @@ HTML;
           <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:32px">
             <tr><td style="padding:10px 0;border-bottom:1px solid #eef1f6">
               <table cellpadding="0" cellspacing="0" border="0"><tr>
-                <td style="width:36px;height:36px;background:#fbf5e6;border-radius:9px;text-align:center;vertical-align:middle;font-size:16px">💳</td>
-                <td style="padding-left:14px;font-size:14px;color:#5f6982">{$this->L('Adiciona os teus cartões e contas')}</td>
+                <td style="width:20px;vertical-align:middle"><div style="width:8px;height:8px;background:#c48a12;border-radius:2px"></div></td>
+                <td style="padding-left:6px;font-size:14px;color:#5f6982">{$this->L('Adiciona os teus cartões e contas')}</td>
               </tr></table>
             </td></tr>
             <tr><td style="padding:10px 0;border-bottom:1px solid #eef1f6">
               <table cellpadding="0" cellspacing="0" border="0"><tr>
-                <td style="width:36px;height:36px;background:#fbf5e6;border-radius:9px;text-align:center;vertical-align:middle;font-size:16px">📊</td>
-                <td style="padding-left:14px;font-size:14px;color:#5f6982">{$this->L('Regista transações e analisa os teus gastos')}</td>
+                <td style="width:20px;vertical-align:middle"><div style="width:8px;height:8px;background:#c48a12;border-radius:2px"></div></td>
+                <td style="padding-left:6px;font-size:14px;color:#5f6982">{$this->L('Regista transações e analisa os teus gastos')}</td>
               </tr></table>
             </td></tr>
             <tr><td style="padding:10px 0">
               <table cellpadding="0" cellspacing="0" border="0"><tr>
-                <td style="width:36px;height:36px;background:#fbf5e6;border-radius:9px;text-align:center;vertical-align:middle;font-size:16px">🔔</td>
-                <td style="padding-left:14px;font-size:14px;color:#5f6982">{$this->L('Define orçamentos e lembretes de pagamento')}</td>
+                <td style="width:20px;vertical-align:middle"><div style="width:8px;height:8px;background:#c48a12;border-radius:2px"></div></td>
+                <td style="padding-left:6px;font-size:14px;color:#5f6982">{$this->L('Define orçamentos e lembretes de pagamento')}</td>
               </tr></table>
             </td></tr>
           </table>
@@ -251,7 +251,7 @@ HTML;
     }
 
     private function tplPasswordReset(string $username, string $resetLink): string {
-        $h = $this->header('🔑', 'Recuperar palavra-passe', 'Recebemos um pedido para redefinir a tua palavra-passe');
+        $h = $this->header('Recuperar palavra-passe', 'Recebemos um pedido para redefinir a tua palavra-passe');
         $body = $h . <<<HTML
         <tr><td style="padding:40px 32px 32px">
           <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username)}</p>
@@ -264,12 +264,12 @@ HTML;
 
           <!-- Info boxes -->
           <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fef9e7;border:1px solid #f59e0b;border-radius:10px;margin-bottom:12px"><tr><td style="padding:14px 18px">
-            <div style="font-size:13px;font-weight:600;color:#92400e;margin-bottom:3px">{$this->L('⏱ Link temporário')}</div>
+            <div style="font-size:13px;font-weight:600;color:#92400e;margin-bottom:3px">{$this->L('Link temporário')}</div>
             <div style="font-size:13px;color:#b45309">{$this->L('Este link é válido durante 1 hora e só pode ser usado uma vez.')}</div>
           </td></tr></table>
 
           <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdf2f2;border:1px solid #fca5a5;border-radius:10px;margin-bottom:24px"><tr><td style="padding:14px 18px">
-            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('🚫 Não foste tu?')}</div>
+            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('Não foste tu?')}</div>
             <div style="font-size:13px;color:#b91c1c">{$this->L('Se não pediste esta recuperação, ignora este email. A tua palavra-passe não será alterada.')}</div>
           </td></tr></table>
 
@@ -282,14 +282,13 @@ HTML;
     private function tplPaymentReminder(string $username, array $r): string {
         $isToday   = $r['days_until'] == 0;
         $isOverdue = $r['days_until'] < 0;
-        $urgency   = $isOverdue ? '🔴 ' . $this->L('Pagamento em atraso') : ($isToday ? '🟠 ' . $this->L('Vence hoje') : '🔔 ' . $this->L('Vence em {n} dias', ['n' => $r['days_until']]));
-        $emoji     = $isOverdue ? '⚠️' : '🔔';
+        $urgency   = $isOverdue ? $this->L('Pagamento em atraso') : ($isToday ? $this->L('Vence hoje') : $this->L('Vence em {n} dias', ['n' => $r['days_until']]));
         $subtitle  = $isOverdue ? 'Tens um pagamento em atraso' : 'Tens um pagamento a vencer em breve';
         $boxBg     = $isOverdue ? '#fdf2f2' : ($isToday ? '#fef9e7' : '#f4f6fa');
         $boxBorder = $isOverdue ? '#fca5a5' : ($isToday ? '#f59e0b' : '#dfe4ee');
         $boxColor  = $isOverdue ? '#991b1b'  : ($isToday ? '#92400e'  : '#14213d');
 
-        $h = $this->header($emoji, 'Lembrete de pagamento', $subtitle);
+        $h = $this->header('Lembrete de pagamento', $subtitle);
         $dashUrl = $this->baseUrl . '/pages/reminders.php';
 
         // Valor em número e a moeda da conta (o cron corre sem sessão, por isso a moeda vem nos dados)
@@ -308,10 +307,10 @@ HTML;
             <div style="font-size:20px;font-weight:700;color:#14213d;margin-bottom:4px">{$this->e($r['name'])}</div>
             <div style="font-size:28px;font-weight:800;color:#c48a12;margin-bottom:12px">{$amount}</div>
             <table cellpadding="0" cellspacing="0" border="0"><tr>
-              <td style="font-size:13px;color:#5f6982;padding-right:24px">📅 <strong>{$this->L('Data:')}</strong> {$dueDate}</td>
+              <td style="font-size:13px;color:#5f6982;padding-right:24px"><strong>{$this->L('Data:')}</strong> {$dueDate}</td>
 HTML;
         if (!empty($r['category'])) {
-            $body .= "<td style='font-size:13px;color:#5f6982'>🏷 <strong>" . $this->L('Categoria:') . '</strong> ' . $this->L($r['category']) . '</td>';
+            $body .= "<td style='font-size:13px;color:#5f6982'><strong>" . $this->L('Categoria:') . '</strong> ' . $this->L($r['category']) . '</td>';
         }
         $body .= <<<HTML
             </tr></table>
@@ -328,7 +327,6 @@ HTML;
 
     private function tplBudgetAlert(string $username, array $b): string {
         $exceeded = $b['percentage'] >= 100;
-        $emoji    = $exceeded ? '🚨' : '⚡';
         $title    = $exceeded ? 'Orçamento excedido!' : 'Alerta de orçamento';
         $subtitle = $exceeded ? 'Ultrapassaste o limite definido' : t('Já usaste {pct}% do teu orçamento', ['pct' => $b['percentage']]);
 
@@ -342,7 +340,7 @@ HTML;
         $limit  = fmt_money($b['limit'], 2, $b['currency'] ?? 'EUR');
         $dashUrl = $this->baseUrl . '/pages/budgets.php';
 
-        $h = $this->header($emoji, $title, $subtitle);
+        $h = $this->header($title, $subtitle);
         $body = $h . <<<HTML
         <tr><td style="padding:40px 32px 32px">
           <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username)}</p>
@@ -358,8 +356,8 @@ HTML;
             </div>
 
             <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-              <td style="font-size:14px;color:#5f6982">💸 {$this->L('Gasto:')} <strong style="color:{$barColor}">{$spent}</strong></td>
-              <td style="font-size:14px;color:#5f6982;text-align:right">🎯 {$this->L('Limite:')} <strong style="color:#14213d">{$limit}</strong></td>
+              <td style="font-size:14px;color:#5f6982">{$this->L('Gasto:')} <strong style="color:{$barColor}">{$spent}</strong></td>
+              <td style="font-size:14px;color:#5f6982;text-align:right">{$this->L('Limite:')} <strong style="color:#14213d">{$limit}</strong></td>
             </tr></table>
           </td></tr></table>
 
@@ -373,7 +371,7 @@ HTML;
     }
 
     private function tplEmailChange(string $username, string $newEmail, string $link): string {
-        $h = $this->header('📧', 'Confirmar novo email', 'Verifica que és tu antes de alterarmos o email');
+        $h = $this->header('Confirmar novo email', 'Verifica que és tu antes de alterarmos o email');
         $body = $h . <<<HTML
         <tr><td style="padding:40px 32px 32px">
           <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username)}</p>
@@ -387,12 +385,12 @@ HTML;
           </td></tr></table>
 
           <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fef9e7;border:1px solid #f59e0b;border-radius:10px;margin-bottom:12px"><tr><td style="padding:14px 18px">
-            <div style="font-size:13px;font-weight:600;color:#92400e;margin-bottom:3px">{$this->L('⏱ Link temporário')}</div>
+            <div style="font-size:13px;font-weight:600;color:#92400e;margin-bottom:3px">{$this->L('Link temporário')}</div>
             <div style="font-size:13px;color:#b45309">{$this->L('Este link é válido durante 1 hora.')}</div>
           </td></tr></table>
 
           <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdf2f2;border:1px solid #fca5a5;border-radius:10px;margin-bottom:24px"><tr><td style="padding:14px 18px">
-            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('🚫 Não foste tu?')}</div>
+            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('Não foste tu?')}</div>
             <div style="font-size:13px;color:#b91c1c">{$this->L('Se não pediste esta alteração, o teu email atual continua ativo. Não precisas de fazer nada.')}</div>
           </td></tr></table>
 
@@ -403,19 +401,19 @@ HTML;
     }
 
     private function tplPasswordChanged(string $username): string {
-        $h = $this->header('🔒', 'Palavra-passe alterada', 'A tua palavra-passe foi atualizada com sucesso');
+        $h = $this->header('Palavra-passe alterada', 'A tua palavra-passe foi atualizada com sucesso');
         $body = $h . <<<HTML
         <tr><td style="padding:40px 32px 32px">
           <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username)}</p>
           <p style="margin:0 0 24px;font-size:15px;color:#5f6982;line-height:1.7">{$this->L('A palavra-passe da tua conta Finora foi alterada com sucesso. Podes entrar normalmente com a nova palavra-passe.')}</p>
 
           <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;margin-bottom:12px"><tr><td style="padding:14px 18px">
-            <div style="font-size:13px;font-weight:600;color:#166534;margin-bottom:3px">{$this->L('✅ Alteração confirmada')}</div>
+            <div style="font-size:13px;font-weight:600;color:#166534;margin-bottom:3px">{$this->L('Alteração confirmada')}</div>
             <div style="font-size:13px;color:#15803d">{$this->L('A tua nova palavra-passe está ativa imediatamente.')}</div>
           </td></tr></table>
 
           <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdf2f2;border:1px solid #fca5a5;border-radius:10px;margin-bottom:28px"><tr><td style="padding:14px 18px">
-            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('🚫 Não foste tu?')}</div>
+            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('Não foste tu?')}</div>
             <div style="font-size:13px;color:#b91c1c">{$this->L('Se não alteraste a palavra-passe, a tua conta pode ter sido comprometida. Usa a opção «Esqueci a palavra-passe» imediatamente e contacta o suporte.')}</div>
           </td></tr></table>
 
@@ -426,14 +424,14 @@ HTML;
     }
 
     private function tplAccountDeleted(string $username): string {
-        $h = $this->header('👋', 'Conta apagada', 'A tua conta e todos os dados foram apagados');
+        $h = $this->header('Conta apagada', 'A tua conta e todos os dados foram apagados');
         $body = $h . <<<HTML
         <tr><td style="padding:40px 32px 32px">
           <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username, '.')}</p>
           <p style="margin:0 0 24px;font-size:15px;color:#5f6982;line-height:1.7">{$this->L('A tua conta Finora foi apagada, com todos os cartões, transações, orçamentos, lembretes, poupanças e metas. Não guardámos cópia.')}</p>
 
           <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdf2f2;border:1px solid #fca5a5;border-radius:10px;margin-bottom:28px"><tr><td style="padding:14px 18px">
-            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('🚫 Não foste tu?')}</div>
+            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('Não foste tu?')}</div>
             <div style="font-size:13px;color:#b91c1c">{$this->L('Alguém com acesso à tua sessão apagou a conta. Muda a palavra-passe do teu email e de outras contas onde usavas a mesma.')}</div>
           </td></tr></table>
 
