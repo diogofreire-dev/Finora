@@ -4,6 +4,7 @@ require_once __DIR__ . '/../helpers/auth.php';
 require_once __DIR__ . '/../../config/db.php';
 $uid = $_SESSION['user_id'] ?? null;
 require_once __DIR__ . '/../helpers/theme_helper.php';
+require_once __DIR__ . '/../helpers/analytics_compare.php';
 $currentTheme = getUserTheme($pdo, $uid);
 
 $year    = !empty($_GET['year'])    ? intval($_GET['year'])    : date('Y');
@@ -155,13 +156,16 @@ $prevMonthlyRows = $stmtPrev->fetchAll();
 $prevMonthlyTotals = array_fill(1, 12, 0);
 foreach ($prevMonthlyRows as $r) $prevMonthlyTotals[intval($r['month'])] = floatval($r['total']);
 
-$currentMonthNum = date('n');
 $totalCurrent = array_sum($monthlyTotals);
 $totalPrev    = array_sum($prevMonthlyTotals);
-$hasPrevData  = $totalPrev > 0;
+
+// ── Comparação justa (helpers/analytics_compare.php): só os meses que existem nos dois anos ──
+$lastMonth = min(an_last_month((int) $year, (int) date('Y'), (int) date('n')),
+                 an_last_month((int) $compareYear, (int) date('Y'), (int) date('n')));
+$win = an_compare_window($monthlyTotals, $prevMonthlyTotals, $lastMonth);
 
 $biggestDrop = null; $biggestRise = null;
-for ($m = 1; $m <= $currentMonthNum; $m++) {
+for ($m = $win['from'] ?? 1; $win && $m <= $win['to']; $m++) {
     $cur = $monthlyTotals[$m]; $prv = $prevMonthlyTotals[$m];
     if ($cur == 0 && $prv == 0) continue;
     $diff = $cur - $prv;
@@ -184,13 +188,9 @@ for ($m = 1; $m <= $currentMonthNum; $m++) {
 $monthNames      = ['','Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 $monthNamesShort = array_merge([''], array_map(fn($m) => mb_substr(month_name($m), 0, 3), range(1, 12)));
 
-// ── Comparação justa: no ano atual só se comparam os meses que já passaram ──
-$isCurrentYear = (int) $year === (int) date('Y');
-$cutMonth      = $isCurrentYear ? (int) date('n') : 12;
-$curToDate     = array_sum(array_slice($monthlyTotals, 0, $cutMonth));
-$prevToDate    = array_sum(array_slice($prevMonthlyTotals, 0, $cutMonth));
-$diffPct       = $prevToDate > 0 ? ($curToDate - $prevToDate) / $prevToDate * 100 : null;
-$periodLabel   = $isCurrentYear ? t('até {month}', ['month' => month_name($cutMonth)]) : t('no ano inteiro');
+$curToDate  = $win ? an_window_sum($monthlyTotals, $win) : 0.0;
+$prevToDate = $win ? an_window_sum($prevMonthlyTotals, $win) : 0.0;
+$diffPct    = $prevToDate > 0 ? ($curToDate - $prevToDate) / $prevToDate * 100 : null;
 
 $minYear = min($availableYears);
 $maxYear = max(max($availableYears), (int) date('Y'));
@@ -332,10 +332,19 @@ $maxCatTotal = $categoryTotals ? max(array_column($categoryTotals, 'total')) : 0
     <h2 id="anHeadline"><?= te('Em {year} gastaste {amount}', ['year' => (int) $year, 'amount' => fmt_money($totalYear)]) ?></h2>
     <p>
       <?php if ($diffPct === null): ?>
-        <?= te('Sem gastos em {year} para comparar.', ['year' => (int) $compareYear]) ?>
-      <?php else: ?>
+        <?= $totalPrev > 0 ? te('Sem meses com gastos em {year} e {other} para comparar.', ['year' => (int) $year, 'other' => (int) $compareYear])
+                           : te('Sem gastos em {year} para comparar.', ['year' => (int) $compareYear]) ?>
+      <?php else:
+        $cmp = ['year' => (int) $compareYear, 'now' => fmt_money($curToDate, 0), 'before' => fmt_money($prevToDate, 0),
+                'from' => month_name($win['from']), 'to' => month_name($win['to'])]; ?>
         <strong><?= te($diffPct >= 0 ? '{pct}% mais' : '{pct}% menos', ['pct' => round(abs($diffPct))]) ?></strong>
-        <?= te('do que em {year} {period} ({now} contra {before}).', ['year' => (int) $compareYear, 'period' => $periodLabel, 'now' => fmt_money($curToDate, 0), 'before' => fmt_money($prevToDate, 0)]) ?>
+        <?php if ($win['from'] === 1): ?>
+          <?= te('do que em {year} {period} ({now} contra {before}).', $cmp + ['period' => $win['to'] === 12 ? t('no ano inteiro') : t('até {month}', ['month' => month_name($win['to'])])]) ?>
+        <?php elseif ($win['from'] === $win['to']): ?>
+          <?= te('do que em {from} de {year} ({now} contra {before}).', $cmp) ?>
+        <?php else: ?>
+          <?= te('do que nos mesmos meses de {year}, de {from} a {to} ({now} contra {before}).', $cmp) ?>
+        <?php endif; ?>
       <?php endif; ?>
     </p>
     <div class="an-facts">
@@ -367,7 +376,7 @@ $maxCatTotal = $categoryTotals ? max(array_column($categoryTotals, 'total')) : 0
     </div>
     <div class="an-chart"><canvas id="monthChart" role="img" aria-label="<?= te('Gastos por mês em {year} e {other}', ['year' => (int) $year, 'other' => (int) $compareYear]) ?>"></canvas></div>
 
-    <?php if ($hasPrevData && ($biggestRise || $biggestDrop)): ?>
+    <?php if ($win && ($biggestRise || $biggestDrop)): ?>
     <div class="an-insights">
       <?php if ($biggestRise && $biggestRise['pct'] > 0): ?>
         <div class="an-insight"><i class="bi bi-arrow-up-right"></i><?= te('Maior subida') ?>
@@ -528,7 +537,7 @@ $maxCatTotal = $categoryTotals ? max(array_column($categoryTotals, 'total')) : 0
   const catData  = <?= json_encode($catMonthlyOrdered) ?>;
   // Nomes das categorias na língua da conta (as chaves continuam em português, como na base de dados)
   const catNames = <?= json_encode(array_combine(array_keys($catMonthlyOrdered), array_map('t', array_keys($catMonthlyOrdered))), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?: '{}' ?>;
-  const lastMonth = <?= $isCurrentYear ? (int) date('n') : 12 ?>;
+  const lastMonth = <?= an_last_month((int) $year, (int) date('Y'), (int) date('n')) ?>;
   new Chart(document.getElementById('catChart'), {
     type: 'bar',
     data: {
