@@ -8,6 +8,25 @@ Aplicação web de finanças pessoais, feita em PHP e MySQL: cartões, gastos, o
 
 Começou como Prova de Aptidão Profissional de Diogo Freire e Jandro Antunes. Depois da PAP, continua a ser desenvolvida como projeto de portefólio e de aprendizagem, com especial atenção à segurança.
 
+**[Experimentar sem conta](https://finora.diogofreire.is-a.dev/site/auth/demo.php)**: abre uma conta de exemplo com meses de dados, sem registo. É só de leitura (o servidor recusa qualquer alteração) e é reposta todas as noites.
+
+![Página inicial da Finora, com o cartão 3D](docs/img/landing.webp)
+
+| | |
+|---|---|
+| ![Painel: gasto do mês comparado com o mês anterior, categorias e próximos pagamentos](docs/img/painel.webp) | ![Cartões em tema escuro, com a carteira 3D](docs/img/cartoes-escuro.webp) |
+| **Painel**: o mês num só ecrã | **Cartões** (tema escuro): carteira 3D feita em Blender |
+| ![Poupanças com o mealheiro e os movimentos](docs/img/poupancas.webp) | ![Metas com a projeção do "eu do futuro"](docs/img/metas.webp) |
+| **Poupanças**: o mealheiro enche com o que juntas | **Metas**: quanto vais ter no prazo, ao ritmo atual |
+
+<p align="center">
+  <img src="docs/img/telemovel-painel.webp" alt="Painel no telemóvel, em tema escuro" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/img/telemovel-poupancas.webp" alt="Poupanças no telemóvel, em tema escuro" width="260">
+</p>
+
+<sub>Capturas da conta de demonstração, sem dados reais.</sub>
+
 ---
 
 ## O que faz
