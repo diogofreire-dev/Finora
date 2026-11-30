@@ -1,6 +1,7 @@
 <?php
 // tests/stripe_signature_test.php — a verificação da assinatura dos webhooks do Stripe.
 // É ela que impede alguém de mandar um "pagamento concluído" falso e ganhar o Pro de graça.
+// Também testa como se lê o fim e o cancelamento de uma subscrição (stripe_subscription_period).
 // Uso: php tests/stripe_signature_test.php   (sai com código 1 se algum caso falhar)
 require_once __DIR__ . '/../site/helpers/stripe.php';
 
@@ -34,5 +35,24 @@ foreach (['active' => true, 'trialing' => true, 'past_due' => true, 'comp' => tr
           'canceled' => false, 'unpaid' => false, 'incomplete' => false, '' => false] as $st => $want) {
     if (plan_status_is_pro($st === '' ? null : $st) !== $want) { echo "✗ estado $st\n"; $fail = 1; }
 }
+// Fim do período e cancelamento (stripe_subscription_period)
+$end = 1_800_000_000;
+$item = ['items' => ['data' => [['current_period_end' => $end]]]];
+$periodCases = [
+    'ativa, renova'                                  => [$item + ['cancel_at_period_end' => false, 'cancel_at' => null], $end, false],
+    'cancelada no modo antigo (cancel_at_period_end)'=> [$item + ['cancel_at_period_end' => true,  'cancel_at' => null], $end, true],
+    'cancelada no portal (só cancel_at)'             => [$item + ['cancel_at_period_end' => false, 'cancel_at' => $end], $end, true],
+    'fim marcado antes do fim do período'            => [$item + ['cancel_at_period_end' => false, 'cancel_at' => $end - 86400], $end - 86400, true],
+    'fim marcado depois do período (renova até lá)'  => [$item + ['cancel_at_period_end' => false, 'cancel_at' => $end + 86400 * 40], $end + 86400 * 40, true],
+    'período no topo (API antiga)'                   => [['current_period_end' => $end, 'cancel_at_period_end' => false], $end, false],
+    'cancelamento desfeito ("Não cancelar")'         => [$item + ['cancel_at_period_end' => false, 'cancel_at' => null], $end, false],
+];
+foreach ($periodCases as $name => [$sub, $wantEnd, $wantCancel]) {
+    $got = stripe_subscription_period($sub);
+    $ok  = $got['end'] === $wantEnd && $got['cancel'] === $wantCancel;
+    echo ($ok ? '✓ ' : '✗ ') . $name . "\n";
+    if (!$ok) $fail = 1;
+}
+
 echo $fail ? "Falhou.\n" : "Tudo certo.\n";
 exit($fail);
