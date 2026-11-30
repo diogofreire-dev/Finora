@@ -200,6 +200,15 @@ try {
         $addInv->execute([':u' => $uid, ':n' => $n, ':t' => $t, ':k' => $k, ':q' => $q, ':b' => $b, ':c' => $c, ':d' => $start->format('Y-m-d 10:00:00')]);
     }
 
+    // Bolsa: títulos a seguir, para a página não aparecer vazia a quem experimenta.
+    // As cotações vêm do Yahoo quando a página abre e ficam na cache partilhada (market_quotes).
+    if ($pdo->query("SHOW TABLES LIKE 'watchlist'")->fetch()) {
+        $addWatch = $pdo->prepare('INSERT INTO watchlist (user_id, symbol, created_at) VALUES (:u, :s, :d)');
+        foreach (['VWCE.DE', 'EDP.LS', 'AAPL', 'BTC-EUR'] as $i => $sym) {
+            $addWatch->execute([':u' => $uid, ':s' => $sym, ':d' => $start->format('Y-m-d') . sprintf(' 10:%02d:00', $i)]);   // um minuto de diferença: mantém a ordem
+        }
+    }
+
     // A demo mostra tudo: Pro oferecido (status 'comp', sem Stripe). O smoke test abre também as páginas do Pro.
     $pdo->prepare("INSERT INTO subscriptions (user_id, status) VALUES (:u, 'comp')")->execute([':u' => $uid]);
 
