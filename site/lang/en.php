@@ -1354,10 +1354,6 @@ return [
     'A tua palavra-passe foi atualizada com sucesso' => 'Your password was updated',
     'A tua conta e todos os dados foram apagados' => 'Your account and all its data have been deleted',
 
-    // ── Cron ──
-    'Lembrete de pagamento: {name}' => 'Payment reminder: {name}',
-    'O pagamento "{name}" ({amount}) vence em {n} dias' => 'The payment “{name}” ({amount}) is due in {n} days',
-
     // ── Boas-vindas ──
     'Bem-vindo - Finora' => 'Welcome - Finora',
     'Saltar por agora' => 'Skip for now',

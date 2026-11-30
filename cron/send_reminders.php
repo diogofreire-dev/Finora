@@ -1,14 +1,12 @@
 <?php
 /**
- * CRON JOB: Enviar Lembretes de Pagamento por Email
- * 
- * Este script deve ser executado diariamente (ex: 09:00 da manhã)
- * 
- * Configuração no crontab (Linux/cPanel):
- * 0 9 * * * /usr/bin/php /caminho/para/cron/send_reminders.php
- * 
- * Para testar localmente:
- * php /caminho/para/cron/send_reminders.php
+ * CRON: lembretes de pagamento por EMAIL. Corre todos os dias às 08:00 (ver docs/DEPLOY_AZURE.md).
+ *
+ * Só envia emails, para os lembretes com o método "Email" ou "Ambos". O aviso no sino
+ * (método "Notificação" ou "Ambos") é criado pelo helpers/notifications.php, uma vez por pagamento:
+ * antes este script também o criava, todos os dias, e o mesmo pagamento aparecia repetido no sino.
+ *
+ * Para testar no computador:  php cron/send_reminders.php
  */
 
 // Só pode correr pela linha de comandos (cron), nunca por um pedido web
@@ -61,6 +59,8 @@ try {
         LEFT JOIN user_settings s ON s.user_id = pr.user_id
         LEFT JOIN cards c ON c.id = pr.card_id
         WHERE pr.active = 1
+        AND COALESCE(pr.paid, 0) = 0
+        AND pr.notify_method IN (\'email\', \'both\')
         AND pr.due_date >= CURDATE()
         AND DATEDIFF(pr.due_date, CURDATE()) <= pr.notify_days_before
         AND (pr.last_notification_sent IS NULL 
@@ -79,7 +79,6 @@ try {
             $daysUntil = (int)$reminder['days_until'];
             // Email e notificação na língua de cada utilizador (o cron corre sem sessão)
             set_lang($reminder['language'] ?? null);
-            $notifyMethod = $reminder['notify_method'] ?? 'email';
             
             // Dados para o template
             $reminderData = [
@@ -94,49 +93,16 @@ try {
             
             $enviado = false;
             
-            // Enviar por email se solicitado
-            if ($notifyMethod === 'email' || $notifyMethod === 'both') {
-                try {
-                    $emailEnviado = $emailService->sendPaymentReminder(
-                        $reminder['email'],
-                        $reminder['username'],
-                        $reminderData
-                    );
-                    if ($emailEnviado) {
-                        writeLog("Email enviado para {$reminder['username']} - {$reminder['name']} (vence em {$daysUntil} dias)");
-                        $enviado = true;
-                    }
-                } catch (Exception $e) {
-                    writeLog("Erro ao enviar email para {$reminder['username']}: " . $e->getMessage());
+            // O SELECT só traz lembretes com email ("Email" ou "Ambos")
+            try {
+                $enviado = $emailService->sendPaymentReminder($reminder['email'], $reminder['username'], $reminderData);
+                if ($enviado) {
+                    writeLog("Email enviado para {$reminder['username']} - {$reminder['name']} (vence em {$daysUntil} dias)");
                 }
+            } catch (Exception $e) {
+                writeLog("Erro ao enviar email para {$reminder['username']}: " . $e->getMessage());
             }
-            
-            // Criar notificação no site se solicitado
-            if ($notifyMethod === 'site' || $notifyMethod === 'both') {
-                try {
-                    $notifQuery = $pdo->prepare('
-                        INSERT INTO notifications (user_id, type, title, message, data, created_at)
-                        VALUES (:uid, :type, :title, :message, :data, NOW())
-                    ');
-                    $notifQuery->execute([
-                        ':uid' => $reminder['user_id'],
-                        ':type' => 'payment_reminder',
-                        ':title' => t('Lembrete de pagamento: {name}', ['name' => $reminder['name']]),
-                        ':message' => t('O pagamento "{name}" ({amount}) vence em {n} dias', ['name' => $reminder['name'], 'amount' => fmt_money($reminder['amount'], 2, $reminderData['currency']), 'n' => $daysUntil]),
-                        ':data' => json_encode([
-                            'reminder_id' => $reminder['id'],
-                            'name' => $reminder['name'],
-                            'amount' => $reminder['amount'],
-                            'due_date' => $reminder['due_date']
-                        ])
-                    ]);
-                    writeLog("Notificação criada no site para {$reminder['username']} - {$reminder['name']}");
-                    $enviado = true;
-                } catch (Exception $e) {
-                    writeLog("Erro ao criar notificação no site para {$reminder['username']}: " . $e->getMessage());
-                }
-            }
-            
+
             if ($enviado) {
                 // Atualizar last_notification_sent
                 $updateQuery = $pdo->prepare('
@@ -149,7 +115,7 @@ try {
                 $remindersEnviados++;
             } else {
                 $erros++;
-                writeLog("ERRO ao enviar qualquer notificação para {$reminder['username']} - {$reminder['name']}");
+                writeLog("ERRO ao enviar o email para {$reminder['username']} - {$reminder['name']}");
             }
         } catch (Exception $e) {
             $erros++;
