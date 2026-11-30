@@ -6,9 +6,11 @@
 //   - o auth.php chama demo_guard() em todos os pedidos de páginas com sessão;
 //   - qualquer POST é recusado antes de a página correr (gravar, apagar, mudar a palavra-passe ou o email,
 //     apagar a conta, pagar o Pro, pedir à IA…). Esconder botões não chegava: um POST feito à mão passava.
-//   - exceções:
-//       * tema, fundo e língua ficam guardados só na sessão de quem está a ver (não mudam para os outros);
-//       * marcar / apagar notificações (são geradas outra vez e a conta é reposta à noite);
+//   - exceções, guardadas só na sessão de quem está a ver (não mudam nada para os outros visitantes):
+//       * tema, fundo e língua;
+//       * marcar notificações como lidas e apagá-las (demo_notif_action);
+//   - quem tenta registar alguma coisa vê uma janela a explicar que não ficou registado e como criar conta
+//     (demo_banner: depois de um formulário e também quando um fetch() recebe a recusa em JSON);
 //   - as pesquisas que chamam serviços externos (bolsa, NIF) têm limite por IP, para a demo não gastar as quotas.
 // A conta é identificada pelo email (não por um valor da sessão), por isso também fica só de leitura
 // para quem entrar nela com a palavra-passe (ex.: o smoke test do deploy).
@@ -58,8 +60,59 @@ function demo_back_url(): string {
     return strtok((string) ($_SERVER['REQUEST_URI'] ?? '/'), '#');
 }
 
+// ── Notificações da demo: lidas e apagadas só nesta sessão ─────────────────────
+// A tabela não muda: cada visitante tem a sua lista de ids lidos e apagados, e as consultas do sino e da
+// página de notificações aplicam-na (demo_notif_read_sql / demo_notif_hidden_sql).
+const DEMO_NOTIF_MAX = 500;   // ids guardados por sessão, para a sessão não crescer sem fim
+
+function demo_notif_ids(string $kind): array {
+    return array_map('intval', $_SESSION['demo_notif'][$kind] ?? []);
+}
+
+function demo_notif_remember(string $kind, array $ids): void {
+    $all = array_values(array_unique(array_merge(demo_notif_ids($kind), array_map('intval', $ids))));
+    $_SESSION['demo_notif'][$kind] = array_slice($all, -DEMO_NOTIF_MAX);
+}
+
+// Expressão SQL "esta notificação está lida" (na demo, também as lidas nesta sessão). Só ids inteiros.
+function demo_notif_read_sql(): string {
+    $ids = is_demo() ? demo_notif_ids('read') : [];
+    return $ids ? '(is_read = 1 OR id IN (' . implode(',', $ids) . '))' : 'is_read';
+}
+
+// Condição extra para esconder as apagadas nesta sessão (vazia fora da demo)
+function demo_notif_hidden_sql(): string {
+    $ids = is_demo() ? demo_notif_ids('deleted') : [];
+    return $ids ? ' AND id NOT IN (' . implode(',', $ids) . ')' : '';
+}
+
+// As mesmas ações do pages/notifications.php, mas guardadas na sessão. Responde como a página.
+function demo_notif_action(PDO $pdo): void {
+    require_once __DIR__ . '/notifications.php';
+    $uid    = (int) ($_SESSION['user_id'] ?? 0);
+    $action = (string) ($_POST['action'] ?? '');
+    $id     = (int) ($_POST['id'] ?? 0);
+    $visible = function (string $extra) use ($pdo, $uid): array {
+        $st = $pdo->prepare('SELECT id FROM notifications WHERE user_id = :u' . demo_notif_hidden_sql() . $extra);
+        $st->execute([':u' => $uid]);
+        return $st->fetchAll(PDO::FETCH_COLUMN);
+    };
+    if ($action === 'read' && $id)       demo_notif_remember('read', [$id]);
+    elseif ($action === 'read_all')      demo_notif_remember('read', $visible(''));
+    elseif ($action === 'delete' && $id) demo_notif_remember('deleted', [$id]);
+    elseif ($action === 'delete_read')   demo_notif_remember('deleted', $visible(' AND ' . demo_notif_read_sql()));
+
+    if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')) {
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => true, 'unread' => notif_unread_count($pdo, $uid)]);
+        exit;
+    }
+    header('Location: notifications.php' . (($_POST['f'] ?? '') === 'unread' ? '?f=unread' : ''), true, 303);
+    exit;
+}
+
 function demo_refuse(): void {
-    $msg = t('Isto não está disponível na demonstração: podes ver tudo, mas não gravar nem usar o assistente IA. Cria uma conta grátis para usares a Finora a sério.');
+    $msg = t('Isto não foi registado porque esta é uma conta de demonstração. Se quiseres registar os teus dados, cria a tua própria conta.');
     if (demo_wants_json()) {
         http_response_code(403);
         header('Content-Type: application/json; charset=utf-8');
@@ -88,7 +141,7 @@ function demo_guard(PDO $pdo): void {
 
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' || ($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD') return;
 
-    if ($script === 'notifications.php') return;
+    if ($script === 'notifications.php') demo_notif_action($pdo);
 
     if ($script === 'settings.php') {
         $action = (string) ($_POST['action'] ?? '');
@@ -149,8 +202,49 @@ function demo_banner(string $prefix): string {
 }
 @keyframes demo-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .demo-bar.is-blocked { animation: none; } }
+.demo-dialog { width: min(440px, calc(100vw - 32px)); padding: 28px 28px 24px; border: 1px solid var(--fn-line); border-radius: 18px;
+  background: var(--fn-surface); color: var(--fn-text); box-shadow: 0 24px 60px rgba(20, 33, 61, .28); text-align: center; }
+.demo-dialog::backdrop { background: rgba(20, 33, 61, .45); }
+.demo-dialog-ico { display: inline-grid; place-items: center; width: 52px; height: 52px; margin-bottom: 14px; border-radius: 50%;
+  background: var(--fn-gold-soft); color: var(--fn-gold); font-size: 24px; }
+.demo-dialog h2 { margin: 0 0 10px; font-family: var(--fn-font-brand); font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+.demo-dialog p { margin: 0 0 22px; color: var(--fn-muted); font-size: 15px; line-height: 1.55; }
+.demo-dialog-actions { display: flex; flex-direction: column; gap: 8px; }
+.demo-dialog-actions a, .demo-dialog-actions button { display: block; width: 100%; padding: 11px 16px; border-radius: 12px; font: inherit;
+  font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; }
+.demo-dialog-actions a { border: 0; background: #14213d; color: #fff8e6; }
+.demo-dialog-actions a:hover { background: #1f3260; color: #fff8e6; }
+[data-theme="dark"] .demo-dialog-actions a { background: var(--fn-gold); color: #14213d; }
+.demo-dialog-actions button { border: 1px solid var(--fn-line); background: transparent; color: var(--fn-text); }
+.demo-dialog-actions button:hover { background: var(--fn-paper); }
+.demo-dialog-actions :focus-visible { outline: 2px solid var(--fn-gold); outline-offset: 2px; }
 CSS;
-    return '<style>' . $css . '</style>'
+    // Janela "não foi registado": abre sozinha depois de um formulário recusado e também quando um
+    // fetch() recebe a recusa em JSON ({"demo": true}), por exemplo no assistente IA.
+    $register = htmlspecialchars($prefix) . 'auth/logout.php?to=register';
+    $dialog = '<dialog class="demo-dialog" id="demoDialog" aria-labelledby="demoDialogT" aria-describedby="demoDialogP"' . ($blocked ? ' data-open' : '') . '>'
+            . '<span class="demo-dialog-ico" aria-hidden="true"><i class="bi bi-lock"></i></span>'
+            . '<h2 id="demoDialogT">' . te('Isto não foi registado') . '</h2>'
+            . '<p id="demoDialogP">' . te('Esta é uma conta de demonstração: podes ver e experimentar tudo, mas nada do que registares fica guardado. Se quiseres registar os teus dados, cria a tua própria conta. É grátis.') . '</p>'
+            . '<div class="demo-dialog-actions"><a href="' . $register . '">' . te('Criar a minha conta') . '</a>'
+            . '<button type="button" data-demo-close>' . te('Continuar a explorar') . '</button></div>'
+            . '</dialog>';
+    $js = <<<'JS'
+(() => {
+  const d = document.getElementById('demoDialog');
+  if (!d || typeof d.showModal !== 'function') return;
+  const open = () => { if (!d.open) d.showModal(); };
+  d.querySelector('[data-demo-close]').addEventListener('click', () => d.close());
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });   // clique fora da janela
+  if (d.hasAttribute('data-open')) open();
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (...args) => realFetch(...args).then((res) => {
+    if (res.status === 403) res.clone().json().then((j) => { if (j && j.demo) open(); }).catch(() => {});
+    return res;
+  });
+})();
+JS;
+    return '<style>' . $css . '</style>' . $dialog . '<script>' . $js . '</script>'
          . '<div class="demo-bar' . ($blocked ? ' is-blocked' : '') . '" role="' . ($blocked ? 'alert' : 'status') . '">'
          . '<i class="bi ' . ($blocked ? 'bi-lock-fill' : 'bi-eye') . '" aria-hidden="true"></i>'
          . '<span class="demo-bar-long">' . htmlspecialchars($long) . '</span>'

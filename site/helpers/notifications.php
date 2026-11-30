@@ -197,15 +197,19 @@ function notif_link(array $n): string {
     };
 }
 
+// Na conta demo, as lidas e apagadas vivem na sessão de cada visitante (helpers/demo.php)
+function notif_read_sql(): string   { return function_exists('demo_notif_read_sql') ? demo_notif_read_sql() : 'is_read'; }
+function notif_hidden_sql(): string { return function_exists('demo_notif_hidden_sql') ? demo_notif_hidden_sql() : ''; }
+
 function notif_unread_count(PDO $pdo, int $uid): int {
-    $st = $pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = :u AND is_read = 0');
+    $st = $pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = :u AND ' . notif_read_sql() . ' = 0' . notif_hidden_sql());
     $st->execute([':u' => $uid]);
     return (int) $st->fetchColumn();
 }
 
 function notif_recent(PDO $pdo, int $uid, int $limit = 8): array {
-    $st = $pdo->prepare('SELECT id, type, title, message, data, is_read, created_at, TIMESTAMPDIFF(MINUTE, created_at, NOW()) AS mins
-                         FROM notifications WHERE user_id = :u ORDER BY is_read ASC, created_at DESC, id DESC LIMIT ' . (int) $limit);
+    $st = $pdo->prepare('SELECT id, type, title, message, data, ' . notif_read_sql() . ' AS is_read, created_at, TIMESTAMPDIFF(MINUTE, created_at, NOW()) AS mins
+                         FROM notifications WHERE user_id = :u' . notif_hidden_sql() . ' ORDER BY is_read ASC, created_at DESC, id DESC LIMIT ' . (int) $limit);
     $st->execute([':u' => $uid]);
     return $st->fetchAll();
 }

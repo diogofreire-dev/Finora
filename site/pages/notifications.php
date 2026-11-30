@@ -8,6 +8,7 @@ require_once __DIR__ . '/../helpers/notifications.php';
 $currentTheme = getUserTheme($pdo, $uid);
 
 // ── Ações (só as notificações do próprio utilizador: WHERE user_id em todas) ──
+// Na conta demo não chegam aqui: o demo_guard() guarda-as na sessão (helpers/demo.php).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $id     = (int) ($_POST['id'] ?? 0);
@@ -35,11 +36,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $filter = ($_GET['f'] ?? '') === 'unread' ? 'unread' : 'all';
 $pages  = max(1, min(20, (int) ($_GET['n'] ?? 1)));
 $limit  = 30 * $pages;
-$where  = 'user_id = :u' . ($filter === 'unread' ? ' AND is_read = 0' : '');
+$where  = 'user_id = :u' . notif_hidden_sql() . ($filter === 'unread' ? ' AND ' . notif_read_sql() . ' = 0' : '');
 $st = $pdo->prepare("SELECT COUNT(*) FROM notifications WHERE $where");
 $st->execute([':u' => $uid]);
 $total = (int) $st->fetchColumn();
-$st = $pdo->prepare("SELECT id, type, title, message, data, is_read, created_at, TIMESTAMPDIFF(MINUTE, created_at, NOW()) AS mins
+$st = $pdo->prepare("SELECT id, type, title, message, data, " . notif_read_sql() . " AS is_read, created_at, TIMESTAMPDIFF(MINUTE, created_at, NOW()) AS mins
                      FROM notifications WHERE $where ORDER BY created_at DESC, id DESC LIMIT $limit");
 $st->execute([':u' => $uid]);
 $items  = $st->fetchAll();
