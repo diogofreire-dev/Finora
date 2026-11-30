@@ -35,6 +35,8 @@ jobs:
           php tests/i18n_missing.php en
       - name: Stripe (assinatura dos webhooks e estado das subscrições)
         run: php tests/stripe_signature_test.php
+      - name: Análise (meses comparados entre anos)
+        run: php tests/analytics_compare_test.php
 
   secrets:
     name: Segredos (gitleaks)
