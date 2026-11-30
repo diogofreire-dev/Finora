@@ -74,8 +74,10 @@ if [[ "$EMAIL" == "demo@finora.test" ]]; then
   body="$(curl -s -b "$JAR" -c "$JAR" -w '\n%{http_code}' -H "X-CSRF-Token: $t2" -H 'Accept: application/json' \
     --data-urlencode "message=olá" "$BASE/pages/fdata.php")"
   [[ "${body##*$'\n'}" == 403 && "$body" == *'"demo":true'* ]] && echo "✓ demo: pedido à IA recusado (403)" || { echo "✗ demo: o pedido à IA não foi recusado"; fail=1; }
-  # A janela "Isto não foi registado" vem na página depois de um formulário recusado
-  curl -s -b "$JAR" -c "$JAR" "$BASE/pages/settings.php" | grep -q 'id="demoDialog"[^>]*data-open' \
+  # A janela "Isto não foi registado" vem na página depois de um formulário recusado.
+  # (A página vai primeiro para uma variável: com pipefail, "curl | grep -q" falha quando o grep fecha cedo.)
+  page="$(curl -s -b "$JAR" -c "$JAR" "$BASE/pages/settings.php")"
+  grep -q 'id="demoDialog"[^>]*data-open' <<<"$page" \
     && echo "✓ demo: janela \"não foi registado\" depois do formulário" || { echo "✗ demo: a janela \"não foi registado\" não apareceu"; fail=1; }
   # "Experimentar sem conta" entra direto no painel
   JAR2="$(mktemp)"
