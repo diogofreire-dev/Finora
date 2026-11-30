@@ -60,7 +60,11 @@ A aplicação passou por uma auditoria baseada no OWASP Top 10. As correções e
 - **Reautenticação:** as ações irreversíveis, como apagar a conta, pedem a palavra-passe outra vez.
 - **Segredos:** nenhuma chave no código. Ficam em `config/*.php`, que está fora do git, com ficheiros `.example.php` como modelo.
 - **APIs externas:** são chamadas só a partir do servidor (a chave da IA nunca chega ao browser), com verificação de certificado TLS.
-- **Prompt injection:** os dados do utilizador vão para o modelo separados das instruções, e o modelo não tem acesso a ferramentas.
+- **Prompt injection:** o Assistente usa ferramentas para ir buscar os dados, mas a segurança não depende de o modelo obedecer. As ferramentas são só de leitura, a conta vem sempre da sessão (nenhuma ferramenta recebe um `user_id`), os argumentos são validados e a resposta é limpa de sites, emails e telefones antes de chegar ao browser, onde é mostrada como texto. Num teste com o modelo verdadeiro, o modelo foi enganado e foi esta limpeza que travou o ataque. Detalhes e testes em [docs/SEGURANCA_IA.md](docs/SEGURANCA_IA.md).
+- **XSS:** além de escapar tudo o que vai para o HTML, há uma Content-Security-Policy com nonce: cada pedido gera um valor aleatório e só correm os scripts que o têm, por isso um script injetado não corre. Sem `onclick=` nem outros eventos inline.
+- **Cabeçalhos de segurança:** HSTS, `X-Frame-Options` e `frame-ancestors` (contra clickjacking), `nosniff`, `Referrer-Policy`, `Permissions-Policy` e `Cross-Origin-Opener-Policy`. Nota **A+** no securityheaders.com.
+- **Pagamentos (Finora Pro):** o cartão é escrito na página do Stripe e nunca passa pela Finora. Cada webhook tem a assinatura HMAC verificada em tempo constante, eventos com mais de 5 minutos são recusados (replay) e cada evento só é tratado uma vez.
+- **Conta de demonstração:** é partilhada por todos os visitantes, por isso é só de leitura **no servidor**: qualquer pedido que não seja GET é recusado antes de a página correr, mesmo que alguém o faça à mão. Tem limites por IP e é reposta todas as noites.
 - **Ficheiros internos:** o `.htaccess` devolve 404 a `config/`, `database/`, `vendor/`, `cron/` e a ficheiros escondidos.
 
 ## Tecnologias
