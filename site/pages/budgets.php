@@ -96,7 +96,7 @@ unset($b);
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="stylesheet" href="../css/sidebar.css?v=7">
-  <link rel="stylesheet" href="../css/finora.css?v=10">
+  <link rel="stylesheet" href="../css/finora.css?v=11">
   <style>
     .bg { max-width: 1200px; margin: 0 auto; padding-bottom: 56px; }
     .bg-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -106,7 +106,7 @@ unset($b);
     .bg-summary i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
     .bg-summary strong { color: var(--fn-text); }
 
-    .bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+    .bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 20px; }
     .bg-tile { background: var(--fn-surface); border: 1px solid var(--fn-line); border-radius: 18px; padding: 20px 20px 14px; display: flex; flex-direction: column; }
     .bg-tile.over { border-color: #fda29b; }
     .bg-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
@@ -170,7 +170,7 @@ unset($b);
 
     @media (max-width: 560px) {
       .bg-head h1 { font-size: 26px; }
-      .bg-grid { grid-template-columns: 1fr; }
+      .bg-grid { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
 </head>

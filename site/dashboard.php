@@ -170,7 +170,8 @@ $greeting      = $hour < 12 ? t('Bom dia') : ($hour < 20 ? t('Boa tarde') : t('B
     .dsh-panel { background: var(--fn-surface); border: 1px solid var(--fn-line); border-radius: 16px; }
     .dsh-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 18px 20px 4px; }
     .dsh-panel-head h2 { margin: 0; font-size: 17px; font-weight: 700; color: var(--fn-text); }
-    .dsh-panel-head a { font-size: 14px; font-weight: 600; color: var(--fn-muted); text-decoration: none; white-space: nowrap; }
+    .dsh-panel-head a { font-size: 14px; font-weight: 600; color: var(--fn-muted); text-decoration: none; white-space: nowrap;
+                        padding: 6px 0; margin: -6px 0; }   /* área de toque maior sem mudar o espaço */
     .dsh-panel-head a:hover { color: var(--fn-ink); text-decoration: underline; }
     .dsh-panel-body { padding: 12px 20px 20px; }
 

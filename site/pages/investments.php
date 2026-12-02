@@ -151,7 +151,7 @@ $activePage = 'investments'; $sidebarPrefix = '../';
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="stylesheet" href="../css/sidebar.css?v=7">
-  <link rel="stylesheet" href="../css/finora.css?v=10">
+  <link rel="stylesheet" href="../css/finora.css?v=11">
   <style>
     .iv { max-width: 1200px; margin: 0 auto; padding-bottom: 56px; }
     .iv-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -238,6 +238,10 @@ $activePage = 'investments'; $sidebarPrefix = '../';
       .iv-item .iv-val { grid-column: 2; }
       .iv-item .iv-delta { grid-column: 3; text-align: right; }
       .iv-item .iv-actions { grid-column: 2 / 4; grid-row: auto; flex-direction: row; align-items: center; justify-content: flex-start; }
+    }
+    @media (max-width: 380px) {
+      .iv-item { grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; padding: 14px 12px; }
+      .iv-ico { width: 36px; height: 36px; font-size: 16px; }
     }
   </style>
 </head>

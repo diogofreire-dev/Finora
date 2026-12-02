@@ -92,7 +92,7 @@ $plural = fn($n, $one, $many) => $n == 1 ? t($one) : t($many, ['n' => $n]);
     .dt-acts { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
     .dt-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fn-text); margin: 0; cursor: pointer; }
     .dt-check input { width: 18px; height: 18px; accent-color: var(--fn-accent); margin: 0; }
-    .dt-toggle { background: none; border: 0; padding: 0; font-size: 14px; font-weight: 600; color: var(--fn-accent); cursor: pointer; }
+    .dt-toggle { background: none; border: 0; padding: 6px 0; margin: -6px 0; font-size: 14px; font-weight: 600; color: var(--fn-accent); cursor: pointer; }
     [data-theme="dark"] .dt-toggle { color: #9db4ee; }
 
     @media (max-width: 760px) {
@@ -104,7 +104,7 @@ $plural = fn($n, $one, $many) => $n == 1 ? t($one) : t($many, ['n' => $n]);
       .dt-row .btn-s, .dt-row form { margin-left: 50px; }
     }
   </style>
-  <link rel="stylesheet" href="../css/finora.css?v=10">
+  <link rel="stylesheet" href="../css/finora.css?v=11">
 </head>
 <body>
 <div class="app-layout">

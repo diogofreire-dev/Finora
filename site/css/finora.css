@@ -329,3 +329,16 @@ dialog .form-control:focus, dialog .form-select:focus { border-color: var(--fn-a
 .st-switch:checked::after { transform: translateX(20px); }
 .st-switch:focus-visible { outline: 2px solid var(--fn-gold); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .st-switch, .st-switch::after { transition: none; } }
+
+/* Ecrãs muito estreitos (≤ 400 px, ex.: iPhone SE de 1.ª geração):
+   - o título das páginas de formulário cabe ao lado do botão "Voltar";
+   - nos cabeçalhos dos cartões, se o texto ficar com menos de 140 px, o botão passa para a linha de baixo. */
+@media (max-width: 400px) {
+  .main-content .page-header { gap: 12px; }
+  .main-content .page-header-icon { width: 40px; height: 40px; font-size: 18px; }
+  .main-content .page-header h2 { font-size: 22px; }
+  .main-content .page-header p { font-size: 14px; }
+  .main-content .page-header > div:not(.page-header-icon) { min-width: 0; }
+  .main-content .pg-card-head { flex-wrap: wrap; }
+  .main-content .pg-card-head > .pg-grow { flex: 1 1 140px; }
+}
