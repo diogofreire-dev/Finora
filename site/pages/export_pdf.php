@@ -201,7 +201,7 @@ $categories = ['Compras', 'Alimentação', 'Transporte', 'Saúde', 'Entretenimen
     color: var(--text-primary);
   }
 </style>
-  <link rel="stylesheet" href="../css/finora.css?v=10">
+  <link rel="stylesheet" href="../css/finora.css?v=11">
 </head>
 <body>
 <div class="app-layout">

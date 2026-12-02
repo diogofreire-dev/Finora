@@ -136,7 +136,7 @@ $free = [
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="stylesheet" href="../css/sidebar.css?v=7">
-  <link rel="stylesheet" href="../css/finora.css?v=10">
+  <link rel="stylesheet" href="../css/finora.css?v=11">
   <style>
     .main-content .pg-wrap.pro-wrap { max-width: 960px; }
     .pro-need { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; margin-bottom: 22px; border-radius: 16px;

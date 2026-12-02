@@ -63,7 +63,7 @@ function price_txt(float $v, string $cur = 'EUR'): string { return fmt_price_in(
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="stylesheet" href="../css/sidebar.css?v=7">
-  <link rel="stylesheet" href="../css/finora.css?v=10">
+  <link rel="stylesheet" href="../css/finora.css?v=11">
   <style>
     .bk { max-width: 1120px; margin: 0 auto; padding-bottom: 56px; }
     .bk h1 { margin: 0 0 4px; font-family: var(--fn-font-brand); font-weight: 700; font-size: 30px; letter-spacing: -0.6px; color: var(--fn-ink); }
@@ -93,7 +93,7 @@ function price_txt(float $v, string $cur = 'EUR'): string { return fmt_price_in(
     .bk-card .when { font-size: 12px; color: var(--fn-muted); }
     .bk-card .acts { display: flex; gap: 6px; margin-top: 6px; }
     .main-content .bk-card .acts .btn-s { min-height: 34px; padding: 4px 10px; font-size: 13px; }
-    .bk-x { width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--fn-muted); cursor: pointer; }
+    .bk-x { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--fn-muted); cursor: pointer; }
     .bk-x:hover { background: #fef3f2; color: #b42318; }
     .mk-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: var(--fn-paper); color: var(--fn-muted); }
     .mk-chip.up { background: #ecfdf3; color: #067647; } .mk-chip.down { background: #fef3f2; color: #b42318; }

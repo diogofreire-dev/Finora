@@ -133,7 +133,7 @@ $preGoal   = in_array($preGoal, $goalIds, true) ? $preGoal : 0;
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="stylesheet" href="../css/sidebar.css?v=7">
-  <link rel="stylesheet" href="../css/finora.css?v=10">
+  <link rel="stylesheet" href="../css/finora.css?v=11">
   <link rel="stylesheet" href="../css/piggy.css?v=5">
   <style>
     .sv { max-width: 1120px; margin: 0 auto; padding-bottom: 56px; }
@@ -236,9 +236,19 @@ $preGoal   = in_array($preGoal, $goalIds, true) ? $preGoal : 0;
       .sv-actions { justify-content: center; }
       .sv-stats { border-left: 0; padding: 16px 0 0; border-top: 1px solid var(--fn-line); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
       .sv-stats strong { font-size: 17px; }
+      .sv-stats li { align-content: start; }   /* o rótulo mais comprido não desalinha os outros */
       .sv-grid { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 520px) { .sv h1 { font-size: 26px; } .main-content .sv-actions .btn-s { flex: 1; justify-content: center; } }
+    @media (max-width: 380px) {
+      .sv-list { padding: 0 4px 8px; }
+      .sv-list li { gap: 10px; padding: 10px 8px; }
+      .sv-ico { width: 32px; height: 32px; font-size: 14px; }
+      /* as três contas passam a uma por linha ("327,40 € média por mês"): em três colunas o rótulo ficava com 3 linhas */
+      .sv-stats { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+      .sv-stats li { display: block; }
+      .sv-stats strong { margin-right: 6px; }
+    }
   </style>
 </head>
 <body>

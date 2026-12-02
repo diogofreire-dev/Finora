@@ -222,7 +222,7 @@ $maxCatTotal = $categoryTotals ? max(array_column($categoryTotals, 'total')) : 0
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="stylesheet" href="../css/sidebar.css?v=7">
-  <link rel="stylesheet" href="../css/finora.css?v=10">
+  <link rel="stylesheet" href="../css/finora.css?v=11">
   <style>
     .an { max-width: 1200px; margin: 0 auto; padding-bottom: 56px; }
     .an-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -284,7 +284,7 @@ $maxCatTotal = $categoryTotals ? max(array_column($categoryTotals, 'total')) : 0
     .an-empty h2 { margin: 0 0 6px; font-size: 20px; font-weight: 700; color: var(--fn-text); }
     .an-empty p { margin: 0 auto 20px; max-width: 46ch; color: var(--fn-muted); font-size: 15px; }
 
-    @media (max-width: 960px) { .an-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { .an-grid { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 560px) {
       .an-head h1 { font-size: 26px; }
       .an-insights { grid-template-columns: 1fr; }

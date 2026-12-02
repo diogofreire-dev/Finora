@@ -131,7 +131,7 @@ a { color: inherit; }
 /* ── Campos ────────────────────────────────────────────── */
 .au-field { margin-bottom: 16px; }
 .au-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 600; font-size: 14px; margin-bottom: 7px; }
-.au-label a { font-weight: 500; font-size: 13px; color: var(--au-muted); text-decoration: none; }
+.au-label a { font-weight: 500; font-size: 13px; color: var(--au-muted); text-decoration: none; padding: 6px 0; margin: -6px 0; }
 .au-label a:hover { color: var(--au-text); text-decoration: underline; }
 .au-input-wrap { position: relative; }
 .au-input-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--au-muted); font-size: 15px; pointer-events: none; }

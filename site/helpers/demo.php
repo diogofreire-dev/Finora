@@ -191,7 +191,7 @@ function demo_banner(string $prefix): string {
 .demo-bar i { color: var(--fn-gold); font-size: 16px; }
 .demo-bar.is-blocked i { color: inherit; }
 .demo-bar-short { display: none; }
-.demo-bar-btn { flex-shrink: 0; padding: 5px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; text-decoration: none;
+.demo-bar-btn { flex-shrink: 0; padding: 7px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; text-decoration: none;
   background: #14213d; color: #fff8e6; }
 .demo-bar-btn:hover { background: #1f3260; color: #fff8e6; }
 [data-theme="dark"] .demo-bar:not(.is-blocked) .demo-bar-btn { background: var(--fn-gold); color: #14213d; }

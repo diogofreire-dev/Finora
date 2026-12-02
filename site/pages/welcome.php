@@ -100,7 +100,7 @@ $firstName = explode(' ', trim($me['username']))[0];
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <!-- sidebar.css tem as cores (--fn-*) e as letras da app, mesmo sem o menu -->
   <link rel="stylesheet" href="../css/sidebar.css?v=7">
-  <link rel="stylesheet" href="../css/finora.css?v=10">
+  <link rel="stylesheet" href="../css/finora.css?v=11">
   <style>
     /* O sidebar.css fecha o scroll da página (nas outras páginas quem faz scroll é o .main-content);
        aqui não há .main-content, por isso a página volta a ter scroll normal */
