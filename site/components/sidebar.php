@@ -454,8 +454,8 @@ document.addEventListener('change', (e) => {
 </script>
 
 <?php /* ── Tutorial System ── */ ?>
-<link rel="stylesheet" href="<?= $_sp ?>css/tutorial.css?v=3">
+<link rel="stylesheet" href="<?= $_sp ?>css/tutorial.css?v=4">
 <link rel="stylesheet" href="<?= $_sp ?>css/notifications.css?v=1">
 <script>window._tutPage = "<?= htmlspecialchars($_ap) ?>";</script>
-<?php if (is_file(__DIR__ . '/../js/lang/tutorial-' . current_lang() . '.js')): ?><script src="<?= $_sp ?>js/lang/tutorial-<?= current_lang() ?>.js?v=1"></script><?php endif; ?>
-<script src="<?= $_sp ?>js/tutorial.js?v=21"></script>
+<?php if (is_file(__DIR__ . '/../js/lang/tutorial-' . current_lang() . '.js')): ?><script src="<?= $_sp ?>js/lang/tutorial-<?= current_lang() ?>.js?v=2"></script><?php endif; ?>
+<script src="<?= $_sp ?>js/tutorial.js?v=22"></script>

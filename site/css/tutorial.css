@@ -59,6 +59,8 @@ body.sidebar-is-open #tutorial-prompt { opacity: 0; visibility: hidden; pointer-
   color: var(--fn-text, #1b2438);
 }
 #tutorial-prompt p { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--fn-muted, #687189); }
+#tutorial-prompt .tut-prompt-hint { margin-top: -6px; font-size: 13px; }
+#tutorial-prompt .tut-prompt-hint[hidden] { display: none; }
 .tut-prompt-btns { display: flex; gap: 8px; }
 
 /* Botões partilhados */

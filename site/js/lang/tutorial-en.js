@@ -98,6 +98,7 @@ window.FINORA_TUT_I18N = {
   "A Finora preenche o valor, a data e o nome da loja. Confirma, escolhe a categoria e guarda.": "Finora fills in the amount, date and shop name. Check, choose the category and save.",
   "Visita guiada a esta página": "Guided tour of this page",
   "Queres uma visita guiada?": "Want a guided tour?",
+  "Não voltamos a perguntar. Nas outras páginas, carrega no botão ? quando quiseres a visita.": "We won't ask again. On other pages, tap the ? button whenever you want the tour.",
   "Mostramos-te cada parte desta página em menos de um minuto.": "We’ll show you each part of this page in under a minute.",
   "Mostrar": "Show me",
   "Agora não": "Not now",
