@@ -42,3 +42,12 @@ RedirectMatch 404 ^/(.*/)?(config|cron|database|vendor|docs|aprendizagem|design)
     Header setifempty Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
     Header setifempty Cross-Origin-Opener-Policy "same-origin"
 </IfModule>
+
+# App instalável (PWA): tipo certo para o manifesto e o service worker nunca fica em cache
+# (assim uma versão nova do sw.js chega logo; os ficheiros que ele guarda têm ?v=N).
+AddType application/manifest+json .webmanifest
+<IfModule mod_headers.c>
+    <FilesMatch "^sw\.js$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

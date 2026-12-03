@@ -115,6 +115,9 @@ $greeting      = $hour < 12 ? t('Bom dia') : ($hour < 20 ? t('Boa tarde') : t('B
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Finora">
+  <script src="js/pwa.js" defer></script>
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/sidebar.css?v=7">
   <style>
