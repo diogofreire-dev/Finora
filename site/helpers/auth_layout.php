@@ -33,6 +33,9 @@ function auth_page_start(string $title, array $o = []): void {
 <?php endif; ?>
   <meta name="robots" content="<?= $e($o['robots'] ?? 'noindex, nofollow') ?>">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Finora">
+  <script src="../js/pwa.js" defer></script>
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

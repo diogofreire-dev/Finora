@@ -37,6 +37,9 @@ $partners = [
   <meta name="description" content="<?= te('Que dados a Finora guarda, para quê, com quem os partilha e como os apagas.') ?>">
   <meta name="theme-color" content="#14213d">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Finora">
+  <script src="js/pwa.js" defer></script>
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

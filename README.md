@@ -45,6 +45,7 @@ Começou como Prova de Aptidão Profissional de Diogo Freire e Jandro Antunes. D
 | **Notificações** | Sino no cabeçalho com avisos diários: pagamentos a vencer, orçamentos, metas e resumo do mês. |
 | **Relatórios** | Exportação em PDF e CSV. |
 | **Conta** | Login com email ou Google, foto de perfil, tema claro e escuro, tutorial em cada página. |
+| **App no telemóvel** | Instalável a partir do browser (PWA), com ícone no ecrã inicial e ecrã próprio sem ligação. Nunca guarda no telemóvel páginas com dados da conta. |
 | **Privacidade** | Política de privacidade, exportação dos dados e opção de apagar a conta (RGPD). |
 
 ## Segurança

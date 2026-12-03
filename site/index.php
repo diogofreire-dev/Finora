@@ -37,6 +37,9 @@ $features = [
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#14213d">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Finora">
+  <script src="js/pwa.js" defer></script>
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <?php if ($siteUrl !== ''): ?>
   <link rel="canonical" href="<?= htmlspecialchars($siteUrl) ?>/">

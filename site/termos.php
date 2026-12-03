@@ -30,6 +30,9 @@ $proList = implode(', ', array_map(fn($f) => $f[1], array_values(pro_features())
   <meta name="description" content="<?= te('As regras de uso da Finora e do Finora Pro: o que inclui, quanto custa, como cancelas e como pedes o reembolso.') ?>">
   <meta name="theme-color" content="#14213d">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Finora">
+  <script src="js/pwa.js" defer></script>
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

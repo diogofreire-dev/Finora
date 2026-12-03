@@ -43,6 +43,15 @@ else
   echo "✓ Content-Security-Policy com nonce"
 fi
 
+# App instalável (PWA): o manifesto e o service worker existem e o service worker é JavaScript
+man="$(curl -s -w '\n%{http_code}' "$BASE/manifest.webmanifest")"
+sw_type="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$BASE/sw.js")"
+if [[ "${man##*$'\n'}" == 200 && "$man" == *'"start_url"'* && "$sw_type" == 200*javascript* ]]; then
+  echo "✓ PWA: manifest.webmanifest e sw.js"
+else
+  echo "✗ PWA: manifesto (${man##*$'\n'}) ou service worker ($sw_type) em falta"; fail=1
+fi
+
 # Sem sessão, as páginas da app redirecionam para o login
 check dashboard.php 302
 
