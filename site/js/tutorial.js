@@ -354,6 +354,21 @@
   function hasSeen(page) {
     try { return !!localStorage.getItem('tut_seen_' + page); } catch (e) { return false; }
   }
+  // O convite aparece sozinho UMA vez (na primeira página com visita guiada). Depois, cada página
+  // tem o botão "?" para quem quiser. Antes aparecia em todas as páginas novas e cansava.
+  function wasPrompted() {
+    try {
+      if (localStorage.getItem('tut_prompted')) return true;
+      // Quem já respondeu ao convite numa página (versões antigas) também já foi convidado
+      for (var i = 0; i < localStorage.length; i++) {
+        if ((localStorage.key(i) || '').indexOf('tut_seen_') === 0) return true;
+      }
+      return false;
+    } catch (e) { return true; }   // sem localStorage não dá para lembrar: melhor não insistir
+  }
+  function markPrompted() {
+    try { localStorage.setItem('tut_prompted', '1'); } catch (e) {}
+  }
 
   /* ─── DOM helpers ─────────────────────────────────────────────── */
   function $(sel) { return document.querySelector(sel); }
@@ -382,6 +397,7 @@
         '<h4>' + T('Queres uma visita guiada?') + '</h4>' +
       '</div>' +
       '<p>' + T('Mostramos-te cada parte desta página em menos de um minuto.') + '</p>' +
+      '<p class="tut-prompt-hint" id="tut-hint" hidden>' + T('Não voltamos a perguntar. Nas outras páginas, carrega no botão ? quando quiseres a visita.') + '</p>' +
       '<div class="tut-prompt-btns">' +
         '<button class="tut-btn-yes" id="tut-yes">' + T('Mostrar') + '</button>' +
         '<button class="tut-btn-no"  id="tut-no">' + T('Agora não') + '</button>' +
@@ -588,8 +604,8 @@
       var toast = $('#tutorial-complete');
       toast.classList.add('show');
       setTimeout(function() { toast.classList.remove('show'); }, 3500);
-      markSeen(window._tutPage || '');
     }
+    markSeen(window._tutPage || '');   // vista até ao fim ou saltada: não volta a ser oferecida nesta página
 
     // Re-show FAB with pulse
     var fab = $('#tutorial-fab');
@@ -638,6 +654,7 @@
       if (vis) {
         prompt.classList.remove('visible');
       } else {
+        $('#tut-hint').hidden = true;        // aberto pelo botão: a nota "não voltamos a perguntar" não faz sentido
         prompt.classList.add('visible');
       }
     });
@@ -664,10 +681,12 @@
       });
     });
 
-    // First visit: auto-show prompt after 1.5s
-    if (!hasSeen(page)) {
+    // Só a primeira vez em todo o site: o convite aparece sozinho ao fim de 1,5 s
+    if (!hasSeen(page) && !wasPrompted()) {
       setTimeout(function() {
         if (!active) {
+          markPrompted();
+          $('#tut-hint').hidden = false;
           prompt.classList.add('visible');
           fab.classList.add('pulse');
           setTimeout(function() { fab.classList.remove('pulse'); }, 4000);
