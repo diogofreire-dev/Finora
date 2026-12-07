@@ -359,18 +359,20 @@ sudo install -d -m 750 -o www-data -g adm /var/log/finora
 0 8 * * *  www-data  php /var/www/finora/cron/send_reminders.php >> /var/log/finora/cron.log 2>&1
 # Repõe a conta de demonstração ("Experimentar sem conta") às 4h30, com as datas do dia
 30 4 * * *  www-data  php /var/www/finora/database/seed_demo.php --quiet >> /var/log/finora/cron.log 2>&1
-# Backup diário da base de dados às 3h, guarda 14 dias
-0 3 * * *  root  mysqldump --single-transaction pap | gzip > /var/backups/finora/pap-$(date +\%F).sql.gz && find /var/backups/finora -name 'pap-*.sql.gz' -mtime +14 -delete
+# Backup diário da base de dados às 3h. Guarda 14 dias, também as cópias de antes de cada atualização
+# (a política de privacidade promete que uma conta apagada desaparece das cópias nesse prazo)
+0 3 * * *  root  mysqldump --single-transaction pap | gzip > /var/backups/finora/pap-$(date +\%F).sql.gz && find /var/backups/finora -name '*.sql.gz' -mtime +14 -delete
 ```
 
 **Testa o restauro** (um backup que nunca foi restaurado não é um backup):
 
 ```bash
-sudo sh -c 'mysqldump --single-transaction pap | gzip > /var/backups/finora/pap-$(date +%F).sql.gz'
-sudo mysql -e "CREATE DATABASE pap_teste"
-sudo sh -c 'zcat /var/backups/finora/pap-$(date +%F).sql.gz | mysql pap_teste'
-sudo mysql -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='pap_teste'; DROP DATABASE pap_teste"
+sudo bash /var/www/finora/database/backup_restore_test.sh
 ```
+
+O script verifica que todos os backups estão inteiros, restaura o mais recente para uma base de dados
+temporária, compara as tabelas e o número de linhas com a verdadeira e apaga a temporária no fim. Os dados
+não saem do servidor. Corre-o depois de mudares alguma coisa nos backups e, de resto, uma vez por mês.
 
 De vez em quando copia um backup para fora do servidor (a pasta é só do root, por isso copia-o primeiro):
 

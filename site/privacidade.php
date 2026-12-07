@@ -7,7 +7,7 @@ require_once __DIR__ . '/helpers/format.php';
 $contact = defined('APP_CONTACT_EMAIL') ? APP_CONTACT_EMAIL : '';
 
 
-$updated = fmt_date_long(mktime(0, 0, 0, 11, 14, 2026), true);
+$updated = fmt_date_long(mktime(0, 0, 0, 12, 7, 2026), true);
 
 // Quem recebe dados para a Finora funcionar (subcontratantes / serviços externos)
 $partners = [
@@ -152,7 +152,8 @@ $partners = [
   <section id="tempo">
     <h2><?= te('Quanto tempo guardamos') ?></h2>
     <ul>
-      <li><?= te('Os dados da conta e o que registas: enquanto tiveres conta. Quando a apagas, tudo é apagado de imediato.') ?></li>
+      <li><?= te('Os dados da conta e o que registas: enquanto tiveres conta. Quando a apagas, tudo é apagado da app de imediato.') ?></li>
+      <li><?= te('Cópias de segurança da base de dados, para recuperar de uma avaria: 14 dias. Uma conta apagada desaparece também das cópias ao fim desse prazo, e as cópias não são usadas para mais nada.') ?></li>
       <li><?= te('Notificações já lidas: 6 meses.') ?></li>
       <li><?= te('Registos de segurança (tentativas por IP): 1 dia.') ?></li>
     </ul>
@@ -162,7 +163,7 @@ $partners = [
     <h2><?= te('Cookies e armazenamento no browser') ?></h2>
     <ul>
       <li><?= te('Um cookie de sessão, essencial para te manter com sessão iniciada. É apagado quando sais.') ?></li>
-      <li><?= te('No armazenamento local do browser: o tema (claro ou escuro) e quais tutoriais já viste.') ?></li>
+      <li><?= te('No armazenamento local do browser: o tema (claro ou escuro) e quais tutoriais já viste. Se instalares a app no telemóvel, o browser guarda também os ficheiros do site (estilos, scripts e imagens) para abrir mais depressa, nunca os teus dados.') ?></li>
     </ul>
     <p><?= te('Como são todos essenciais ou preferências tuas, não pedimos consentimento para eles.') ?></p>
   </section>
