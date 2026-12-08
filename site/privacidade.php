@@ -153,7 +153,7 @@ $partners = [
     <h2><?= te('Quanto tempo guardamos') ?></h2>
     <ul>
       <li><?= te('Os dados da conta e o que registas: enquanto tiveres conta. Quando a apagas, tudo é apagado da app de imediato.') ?></li>
-      <li><?= te('Cópias de segurança da base de dados, para recuperar de uma avaria: 14 dias. Uma conta apagada desaparece também das cópias ao fim desse prazo, e as cópias não são usadas para mais nada.') ?></li>
+      <li><?= te('Cópias de segurança da base de dados, para recuperar de uma avaria: 14 dias. Uma delas é guardada cifrada noutra região do mesmo fornecedor de alojamento, e só nós temos a chave para a abrir. Uma conta apagada desaparece também das cópias ao fim desse prazo, e as cópias não são usadas para mais nada.') ?></li>
       <li><?= te('Notificações já lidas: 6 meses.') ?></li>
       <li><?= te('Registos de segurança (tentativas por IP): 1 dia.') ?></li>
     </ul>
