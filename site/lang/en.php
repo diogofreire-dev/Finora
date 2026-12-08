@@ -1243,7 +1243,7 @@ return [
     'A empresa que aloja o site e a base de dados também tem acesso técnico aos dados guardados.' => 'The company hosting the website and database also has technical access to the stored data.',
     'Quanto tempo guardamos' => 'How long we keep it',
     'Os dados da conta e o que registas: enquanto tiveres conta. Quando a apagas, tudo é apagado da app de imediato.' => 'Your account data and what you record: for as long as you have an account. When you delete it, everything is deleted from the app immediately.',
-    'Cópias de segurança da base de dados, para recuperar de uma avaria: 14 dias. Uma conta apagada desaparece também das cópias ao fim desse prazo, e as cópias não são usadas para mais nada.' => 'Database backups, to recover from a failure: 14 days. A deleted account also disappears from the backups after that period, and backups are not used for anything else.',
+    'Cópias de segurança da base de dados, para recuperar de uma avaria: 14 dias. Uma delas é guardada cifrada noutra região do mesmo fornecedor de alojamento, e só nós temos a chave para a abrir. Uma conta apagada desaparece também das cópias ao fim desse prazo, e as cópias não são usadas para mais nada.' => 'Database backups, to recover from a failure: 14 days. One of them is stored encrypted in another region of the same hosting provider, and only we have the key to open it. A deleted account also disappears from the backups after that period, and backups are not used for anything else.',
     'Notificações já lidas: 6 meses.' => 'Notifications you’ve read: 6 months.',
     'Registos de segurança (tentativas por IP): 1 dia.' => 'Security logs (attempts per IP): 1 day.',
     'Cookies e armazenamento no browser' => 'Cookies and browser storage',

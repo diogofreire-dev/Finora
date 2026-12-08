@@ -374,11 +374,44 @@ O script verifica que todos os backups estão inteiros, restaura o mais recente 
 temporária, compara as tabelas e o número de linhas com a verdadeira e apaga a temporária no fim. Os dados
 não saem do servidor. Corre-o depois de mudares alguma coisa nos backups e, de resto, uma vez por mês.
 
-De vez em quando copia um backup para fora do servidor (a pasta é só do root, por isso copia-o primeiro):
+### Cópia cifrada fora do servidor (Azure Blob Storage)
 
-```bash
-ssh finora 'sudo cat /var/backups/finora/pap-<data>.sql.gz' > ~/Backups/pap-<data>.sql.gz
-```
+Os backups acima ficam no disco da VM: se a VM se perder, perdem-se também. Todos os dias às 3h15,
+`database/backup_offsite.sh` cifra o backup das 3h e envia-o para uma conta de armazenamento noutra região.
+
+1. **Par de chaves, no teu computador** (nunca no servidor):
+   ```bash
+   brew install age
+   age-keygen -pq=false -o ~/finora-backup-x25519.key   # mostra a chave pública: age1…
+   ```
+   Guarda o ficheiro da chave no gestor de palavras-passe. Sem ele, as cópias cifradas não se abrem.
+   `-pq=false` porque o age do Ubuntu 24.04 (1.1.1) ainda não conhece as chaves pós-quânticas.
+2. **Conta de armazenamento** (portal → Storage accounts → Create): região diferente da VM (ex.: West Europe),
+   Standard/LRS, "Require secure transfer" ligado, acesso anónimo desligado, TLS 1.2, soft delete e
+   versioning desligados (a política de privacidade promete 14 dias).
+   - Container `backups`, privado.
+   - Lifecycle management: apagar blobs modificados há mais de **13 dias**.
+   - Shared access token do container: **só Create**, IP `68.221.204.12`, HTTPS, validade de 1 ano
+     (lembrete para renovar). O servidor envia, mas não consegue ler, listar nem apagar.
+3. **No servidor:**
+   ```bash
+   sudo apt install age
+   printf 'STORAGE_ACCOUNT=<nome>\nCONTAINER=backups\nAGE_RECIPIENT=<age1…>\n' | sudo tee /etc/finora-backup.conf
+   # o token: pedido sem aparecer no ecrã, guardado só para o root (corre numa janela de terminal)
+   ssh -t finora 'sudo install -m 600 -o root -g root /dev/null /root/.finora-backup-sas && read -rsp "Token SAS: " t && echo && printf "%s" "$t" | sudo tee /root/.finora-backup-sas >/dev/null'
+   sudo bash /var/www/finora/database/backup_offsite.sh      # primeiro envio, à mão
+   ```
+   E no `/etc/cron.d/finora`:
+   ```cron
+   # Cópia cifrada do backup do dia para fora do servidor
+   15 3 * * *  root  bash /var/www/finora/database/backup_offsite.sh >> /var/log/finora/cron.log 2>&1
+   ```
+4. **Prova que abre** (no teu computador, com o ficheiro descarregado do portal):
+   ```bash
+   age -d -i ~/finora-backup-x25519.key pap-<data>-<hora>.sql.gz.age | gunzip | head -20
+   ```
+
+Não copies backups sem cifra para o teu computador: têm os dados de todos os utilizadores.
 
 ---
 
