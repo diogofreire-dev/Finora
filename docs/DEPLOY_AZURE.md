@@ -355,14 +355,22 @@ sudo install -d -m 750 -o www-data -g adm /var/log/finora
 `sudo nano /etc/cron.d/finora`:
 
 ```cron
-# Lembretes por email, todos os dias às 8h
-0 8 * * *  www-data  php /var/www/finora/cron/send_reminders.php >> /var/log/finora/cron.log 2>&1
-# Repõe a conta de demonstração ("Experimentar sem conta") às 4h30, com as datas do dia
-30 4 * * *  www-data  php /var/www/finora/database/seed_demo.php --quiet >> /var/log/finora/cron.log 2>&1
+# Todos os trabalhos correm através do cron/heartbeat.sh, que avisa o healthchecks.io de como correram
+# (ver "Avisos quando alguma coisa falha", mais abaixo). O servidor está em UTC.
+H=/var/www/finora/cron/heartbeat.sh
 # Backup diário da base de dados às 3h. Guarda 14 dias, também as cópias de antes de cada atualização
 # (a política de privacidade promete que uma conta apagada desaparece das cópias nesse prazo)
-0 3 * * *  root  mysqldump --single-transaction pap | gzip > /var/backups/finora/pap-$(date +\%F).sql.gz && find /var/backups/finora -name '*.sql.gz' -mtime +14 -delete
+0 3 * * *   root  bash $H backup bash /var/www/finora/database/backup_daily.sh >> /var/log/finora/cron.log 2>&1
+# Cópia cifrada do backup do dia para fora do servidor (ver mais abaixo)
+15 3 * * *  root  bash $H offsite bash /var/www/finora/database/backup_offsite.sh >> /var/log/finora/cron.log 2>&1
+# Repõe a conta de demonstração ("Experimentar sem conta") às 4h30, com as datas do dia
+30 4 * * *  root  bash $H demo runuser -u www-data -- php /var/www/finora/database/seed_demo.php --quiet >> /var/log/finora/cron.log 2>&1
+# Lembretes por email, todos os dias às 8h
+0 8 * * *   root  bash $H lembretes runuser -u www-data -- php /var/www/finora/cron/send_reminders.php >> /var/log/finora/cron.log 2>&1
 ```
+
+Os trabalhos que usam a aplicação correm como `www-data` (`runuser`); o `heartbeat.sh` corre como root
+só para ler os endereços dos avisos, que ficam num ficheiro só do root.
 
 **Testa o restauro** (um backup que nunca foi restaurado não é um backup):
 
@@ -401,17 +409,42 @@ Os backups acima ficam no disco da VM: se a VM se perder, perdem-se também. Tod
    ssh -t finora 'sudo install -m 600 -o root -g root /dev/null /root/.finora-backup-sas && read -rsp "Token SAS: " t && echo && printf "%s" "$t" | sudo tee /root/.finora-backup-sas >/dev/null'
    sudo bash /var/www/finora/database/backup_offsite.sh      # primeiro envio, à mão
    ```
-   E no `/etc/cron.d/finora`:
-   ```cron
-   # Cópia cifrada do backup do dia para fora do servidor
-   15 3 * * *  root  bash /var/www/finora/database/backup_offsite.sh >> /var/log/finora/cron.log 2>&1
-   ```
+   A linha das 3h15 já está no `/etc/cron.d/finora` acima.
 4. **Prova que abre** (no teu computador, com o ficheiro descarregado do portal):
    ```bash
    age -d -i ~/finora-backup-x25519.key pap-<data>-<hora>.sql.gz.age | gunzip | head -20
    ```
 
 Não copies backups sem cifra para o teu computador: têm os dados de todos os utilizadores.
+
+### Avisos quando alguma coisa falha
+
+Sem avisos, um backup que deixa de funcionar só se descobre no dia em que é preciso.
+
+**Trabalhos agendados ([healthchecks.io](https://healthchecks.io), grátis até 20 verificações).** Cada
+trabalho manda um sinal no início e outro no fim, com o código de saída (`cron/heartbeat.sh`). Se o sinal
+não chegar à hora esperada, ou chegar com erro, o healthchecks.io manda um email. Como o alarme vem de fora,
+chega mesmo com o servidor desligado.
+
+1. Cria uma conta e um projeto "Finora". Adiciona uma verificação por trabalho, com **Schedule → Cron**,
+   fuso **UTC** e **Grace time** de 1 hora:
+
+   | Nome | Cron |
+   |---|---|
+   | `backup` | `0 3 * * *` |
+   | `offsite` | `15 3 * * *` |
+   | `demo` | `30 4 * * *` |
+   | `lembretes` | `0 8 * * *` |
+
+2. Guarda os endereços no servidor (são segredos: com eles, alguém mandava sinais falsos de "correu bem").
+   Numa janela de terminal:
+   ```bash
+   ssh -t finora 'sudo install -m 600 -o root -g root /dev/null /root/.finora-heartbeats && for n in backup offsite demo lembretes; do read -rsp "Endereço de $n: " u && echo && printf "%s=%s\n" "$n" "$u" | sudo tee -a /root/.finora-heartbeats >/dev/null; done && echo "Guardado."'
+   ```
+3. O `heartbeat.sh` não envia a saída dos trabalhos (pode ter nomes de utilizadores), só o código de saída.
+
+**Site em baixo ([UptimeRobot](https://uptimerobot.com), grátis).** Um monitor HTTP(S) para
+`https://finora.diogofreire.is-a.dev/site/index.php`, de 5 em 5 minutos, com aviso por email.
 
 ---
 
