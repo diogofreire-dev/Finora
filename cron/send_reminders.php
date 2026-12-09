@@ -130,9 +130,11 @@ try {
     writeLog("Lembretes enviados: {$remindersEnviados}");
     writeLog("Erros: {$erros}");
     writeLog('');
-    
-} catch (Exception $e) {
+    // Código de saída para o cron/heartbeat.sh: com algum erro, o healthchecks.io avisa o Diogo
+    exit($erros > 0 ? 1 : 0);
+
+} catch (Throwable $e) {
     writeLog("✗ ERRO CRÍTICO: " . $e->getMessage());
-    die("ERRO: " . $e->getMessage());
+    exit(1);   // die("…") saía com código 0, como se tivesse corrido bem
 }
 ?>
