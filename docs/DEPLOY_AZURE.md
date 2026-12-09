@@ -357,6 +357,8 @@ sudo install -d -m 750 -o www-data -g adm /var/log/finora
 ```cron
 # Todos os trabalhos correm através do cron/heartbeat.sh, que avisa o healthchecks.io de como correram
 # (ver "Avisos quando alguma coisa falha", mais abaixo). O servidor está em UTC.
+# PATH com /usr/sbin: o runuser está lá e o PATH por omissão do cron (/usr/bin:/bin) não o inclui.
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 H=/var/www/finora/cron/heartbeat.sh
 # Backup diário da base de dados às 3h. Guarda 14 dias, também as cópias de antes de cada atualização
 # (a política de privacidade promete que uma conta apagada desaparece das cópias nesse prazo)
