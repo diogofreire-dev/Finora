@@ -3,6 +3,7 @@
 // É ela que impede alguém de mandar um "pagamento concluído" falso e ganhar o Pro de graça.
 // Também testa como se lê o fim e o cancelamento de uma subscrição (stripe_subscription_period).
 // Uso: php tests/stripe_signature_test.php   (sai com código 1 se algum caso falhar)
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }   // só na linha de comandos, nunca pelo browser
 require_once __DIR__ . '/../site/helpers/stripe.php';
 
 $secret  = 'whsec_teste_' . bin2hex(random_bytes(8));

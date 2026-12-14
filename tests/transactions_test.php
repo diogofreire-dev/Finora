@@ -4,6 +4,7 @@
 // O saldo do cartão é o que está em uso: criar soma, apagar desconta, editar acerta a diferença, e nunca
 // fica abaixo de zero (a compra pode já ter sido paga com "Pagar extrato").
 // Uso: php tests/transactions_test.php http://localhost/Finora/site   (sai com código 1 se algum caso falhar)
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }   // só na linha de comandos, nunca pelo browser
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/browser.php';
 require_once __DIR__ . '/../site/helpers/transactions.php';

@@ -3,6 +3,7 @@
 // Precisa da base de dados e do site a correr. Cria duas contas temporárias (@finora.test) e apaga-as no fim.
 // Uso: php tests/api_test.php http://localhost/Finora/site   (sai com código 1 se algum caso falhar)
 // Ligar um telemóvel envia um email de aviso: corre isto com a chave da Brevo do ficheiro de exemplo.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }   // só na linha de comandos, nunca pelo browser
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/browser.php';
 require_once __DIR__ . '/../site/helpers/api_tokens.php';

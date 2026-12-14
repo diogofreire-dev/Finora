@@ -8,6 +8,7 @@
 //   - as duas formas cancelam uma mudança de email por confirmar
 // Uso: php tests/session_test.php http://localhost/Finora/site   (sai com código 1 se algum caso falhar)
 // Mudar a palavra-passe envia um email de aviso: corre isto com a chave da Brevo do ficheiro de exemplo.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }   // só na linha de comandos, nunca pelo browser
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/browser.php';
 

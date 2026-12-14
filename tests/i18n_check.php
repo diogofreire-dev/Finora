@@ -4,6 +4,7 @@
 // 1. Cada tradução tem os mesmos {marcadores} que a frase portuguesa (senão o t() deixava "{n}" no ecrã).
 // 2. Nenhum helper tem o fecho do PHP ("?" seguido de ">") num comentário: num comentário de linha, o PHP sai ali mesmo
 //    e o resto do ficheiro aparece como texto em todas as páginas (aconteceu duas vezes ao escrever o i18n).
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }   // só na linha de comandos, nunca pelo browser
 $fail = 0;
 
 foreach (glob(__DIR__ . '/../site/lang/*.php') as $file) {
