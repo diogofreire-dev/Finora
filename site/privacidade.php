@@ -7,7 +7,7 @@ require_once __DIR__ . '/helpers/format.php';
 $contact = defined('APP_CONTACT_EMAIL') ? APP_CONTACT_EMAIL : '';
 
 
-$updated = fmt_date_long(mktime(0, 0, 0, 12, 7, 2026), true);
+$updated = fmt_date_long(mktime(0, 0, 0, 12, 14, 2026), true);
 
 // Quem recebe dados para a Finora funcionar (subcontratantes / serviços externos)
 $partners = [
@@ -120,7 +120,7 @@ $partners = [
       <li><b><?= te('O que registas:') ?></b> <?= te('cartões (nome e limite — nunca o número do cartão) e pagamentos de extrato, transações, orçamentos, lembretes, poupanças, metas, investimentos e a lista de títulos que segues.') ?></li>
       <li><b><?= te('Plano:') ?></b> <?= te('se subscreveres o Finora Pro, o estado da subscrição, até quando está paga e os identificadores do Stripe (cliente e subscrição). Os dados do cartão ficam só no Stripe.') ?></li>
       <li><b><?= te('Preferências:') ?></b> <?= te('tema, notificações e as notificações geradas para ti.') ?></li>
-      <li><b><?= te('Segurança:') ?></b> <?= te('tentativas de entrada falhadas e pedidos ao Assistente (só a hora, para limitar abusos). Os endereços IP usados para travar ataques são guardados como hash e apagados ao fim de 1 dia.') ?></li>
+      <li><b><?= te('Segurança:') ?></b> <?= te('tentativas de entrada falhadas e pedidos ao Assistente (só a hora, para limitar abusos). Os endereços IP usados para travar ataques são guardados como hash e apagados ao fim de 1 dia. Se ligares a app no telemóvel: o nome do aparelho, quando foi ligado e quando foi usado pela última vez.') ?></li>
     </ul>
     <p><?= te('A câmara do Ler fatura funciona só no teu browser: a imagem nunca é enviada, apenas o texto do QR lido.') ?></p>
   </section>
@@ -154,6 +154,7 @@ $partners = [
     <ul>
       <li><?= te('Os dados da conta e o que registas: enquanto tiveres conta. Quando a apagas, tudo é apagado da app de imediato.') ?></li>
       <li><?= te('Cópias de segurança da base de dados, para recuperar de uma avaria: 14 dias. Uma delas é guardada cifrada noutra região do mesmo fornecedor de alojamento, e só nós temos a chave para a abrir. Uma conta apagada desaparece também das cópias ao fim desse prazo, e as cópias não são usadas para mais nada.') ?></li>
+      <li><?= te('Telemóveis ligados: até os desligares, ou 30 dias sem uso (90 dias no máximo).') ?></li>
       <li><?= te('Notificações já lidas: 6 meses.') ?></li>
       <li><?= te('Registos de segurança (tentativas por IP): 1 dia.') ?></li>
     </ul>

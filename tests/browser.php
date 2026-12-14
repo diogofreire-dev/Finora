@@ -37,6 +37,13 @@ class Browser {
         $body = (string) curl_exec($this->ch);
         return [curl_getinfo($this->ch, CURLINFO_RESPONSE_CODE), (string) curl_getinfo($this->ch, CURLINFO_REDIRECT_URL), $body];
     }
+    public function headers(string $path): string {
+        $head = '';
+        curl_setopt($this->ch, CURLOPT_HEADERFUNCTION, function ($ch, string $line) use (&$head): int { $head .= $line; return strlen($line); });
+        $this->req($path);
+        curl_setopt($this->ch, CURLOPT_HEADERFUNCTION, fn($ch, string $line): int => strlen($line));
+        return $head;
+    }
     public function post(string $path, array $fields): array {
         preg_match('/name="csrf_token" value="([a-f0-9]+)"/', $this->req($path)[2], $m);
         return $this->req($path, $fields + ['csrf_token' => $m[1] ?? '']);

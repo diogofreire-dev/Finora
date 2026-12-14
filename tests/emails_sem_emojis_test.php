@@ -23,6 +23,7 @@ $emails = [
     'palavra-passe'        => ['tplPasswordChanged', ['Marta']],
     'mudança de email pedida' => ['tplEmailChangeNotice', ['Marta', 'novo@finora.example', false]],
     'mudança de email feita'  => ['tplEmailChangeNotice', ['Marta', 'novo@finora.example', true]],
+    'telemóvel ligado'     => ['tplDeviceLinked', ['Marta', 'Pixel 8 da Marta']],
     'Google ligado'        => ['tplGoogleLink', ['Marta', 'marta@gmail.example']],
     'Google desligado'     => ['tplGoogleLink', ['Marta', null]],
     'conta apagada'        => ['tplAccountDeleted', ['Marta']],

@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../config/EmailService.php';
 require_once __DIR__ . '/../helpers/theme_helper.php';
 require_once __DIR__ . '/../helpers/password_rules.php';
 require_once __DIR__ . '/../helpers/notifications.php';
+require_once __DIR__ . '/../helpers/api_tokens.php';   // dispositivos ligados (app para telemóvel)
 require_once __DIR__ . '/../helpers/stripe.php';
 $uid = $_SESSION['user_id'] ?? null;
 
@@ -220,6 +221,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare("UPDATE users SET pending_email = NULL, pending_email_token = NULL, pending_email_expires = NULL WHERE id = :uid")
                 ->execute([':uid' => $uid]);
             $flash = ['info', t('Alteração de email cancelada.')];
+        }
+
+        elseif ($action === 'revoke_device') {
+            // Só desliga um telemóvel da própria conta (o user_id vai no DELETE)
+            $gone  = api_token_revoke($pdo, (int) $uid, (int) ($_POST['device_id'] ?? 0));
+            $flash = $gone ? ['success', t('Telemóvel desligado. Para voltar a usar a app nele, é preciso entrar outra vez.')]
+                           : ['info', t('Esse telemóvel já não estava ligado.')];
+            $open  = 'dispositivos';
         }
 
         elseif ($action === 'link_google') {
@@ -528,7 +537,7 @@ include __DIR__ . '/../components/sidebar.php';
 
   <!-- PERFIL -->
   <section class="pg-card st-card" aria-labelledby="sec-perfil" style="--tone:var(--cat-1)">
-    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-person"></i></span><div><h2 id="sec-perfil"><?= te('Perfil') ?></h2><p><?= te('O nome e a foto que aparecem no topo da Finora.') ?></p></div></header>
+    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-person"></i></span><div class="pg-grow"><h2 id="sec-perfil"><?= te('Perfil') ?></h2><p><?= te('O nome e a foto que aparecem no topo da Finora.') ?></p></div></header>
       <div class="st-profile">
         <div class="st-avatar<?= is_pro() ? ' is-pro' : '' ?>">
           <?php if ($avatarUrl): ?>
@@ -586,7 +595,7 @@ include __DIR__ . '/../components/sidebar.php';
 
   <!-- SEGURANÇA -->
   <section class="pg-card st-card" aria-labelledby="sec-seg" style="--tone:var(--cat-3)">
-    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-shield-lock"></i></span><div><h2 id="sec-seg"><?= te('Acesso à conta') ?></h2><p><?= te('A palavra-passe e o email só podem mudar uma vez a cada 30 dias.') ?></p></div></header>
+    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-shield-lock"></i></span><div class="pg-grow"><h2 id="sec-seg"><?= te('Acesso à conta') ?></h2><p><?= te('A palavra-passe e o email só podem mudar uma vez a cada 30 dias.') ?></p></div></header>
       <div class="st-row">
         <span class="pg-ico sm" style="--tone:var(--cat-4)" aria-hidden="true"><i class="bi bi-key"></i></span>
         <div class="pg-grow">
@@ -710,9 +719,31 @@ include __DIR__ . '/../components/sidebar.php';
       <?php endif; ?>
   </section>
 
+  <?php if ($devices = api_devices($pdo, (int) $uid)): ?>
+  <!-- DISPOSITIVOS LIGADOS (a app para telemóvel): só aparece quando há algum -->
+  <section class="pg-card st-card" id="dispositivos" aria-labelledby="sec-disp" style="--tone:var(--cat-1)">
+    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-phone"></i></span><div class="pg-grow"><h2 id="sec-disp"><?= te('Dispositivos ligados') ?></h2><p><?= te('Telemóveis com a app da Finora e acesso à tua conta. Mudar a palavra-passe desliga-os todos.') ?></p></div></header>
+      <?php foreach ($devices as $d): ?>
+      <div class="st-row">
+        <span class="pg-ico sm" style="--tone:var(--cat-1)" aria-hidden="true"><i class="bi bi-phone"></i></span>
+        <div class="pg-grow">
+          <p class="st-label"><?= htmlspecialchars($d['device_name']) ?></p>
+          <p class="st-sub"><?= te('Usado {when} · ligado a {date}', ['when' => notif_ago((int) $d['idle_min']), 'date' => $fmtDate($d['created_at'])]) ?></p>
+        </div>
+        <form method="post" style="margin:0" data-confirm="<?= te('Desligar este telemóvel? A app deixa de ter acesso à tua conta.') ?>">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="revoke_device">
+          <input type="hidden" name="device_id" value="<?= (int) $d['id'] ?>">
+          <button type="submit" class="btn-s btn-s-danger" aria-label="<?= te('Desligar {name}', ['name' => $d['device_name']]) ?>"><?= te('Desligar') ?></button>
+        </form>
+      </div>
+      <?php endforeach; ?>
+  </section>
+  <?php endif; ?>
+
   <!-- APARÊNCIA -->
   <section class="pg-card st-card" aria-labelledby="sec-apar" style="--tone:var(--cat-7)">
-    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-palette"></i></span><div><h2 id="sec-apar"><?= te('Aparência, língua e moeda') ?></h2><p><?= te('Fica guardado assim que escolhes.') ?></p></div></header>
+    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-palette"></i></span><div class="pg-grow"><h2 id="sec-apar"><?= te('Aparência, língua e moeda') ?></h2><p><?= te('Fica guardado assim que escolhes.') ?></p></div></header>
       <form method="post" id="themeForm">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="update_theme">
@@ -822,7 +853,7 @@ include __DIR__ . '/../components/sidebar.php';
 
   <?php $np = notif_prefs($pdo, (int) $uid); ?>
   <section class="pg-card" id="notificacoes" style="--tone: var(--cat-4)" aria-labelledby="sec-notif">
-    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-bell"></i></span><div><h2 id="sec-notif"><?= te('Notificações') ?></h2><p><?= te('O que aparece no sino do cabeçalho. A Finora verifica uma vez por dia.') ?></p></div></header>
+    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-bell"></i></span><div class="pg-grow"><h2 id="sec-notif"><?= te('Notificações') ?></h2><p><?= te('O que aparece no sino do cabeçalho. A Finora verifica uma vez por dia.') ?></p></div></header>
       <form method="post" id="notifForm" class="st-row">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="update_notifications">
@@ -857,7 +888,7 @@ include __DIR__ . '/../components/sidebar.php';
 
   <!-- OS TEUS DADOS (RGPD: exportar, saber o que guardamos, apagar) -->
   <section class="pg-card st-card" id="os-teus-dados" aria-labelledby="sec-dados" style="--tone:var(--cat-8)">
-    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-shield-check"></i></span><div><h2 id="sec-dados"><?= te('Os teus dados') ?></h2><p><?= te('Leva os teus dados contigo ou apaga a conta de vez.') ?></p></div></header>
+    <header class="pg-card-head"><span class="pg-ico" aria-hidden="true"><i class="bi bi-shield-check"></i></span><div class="pg-grow"><h2 id="sec-dados"><?= te('Os teus dados') ?></h2><p><?= te('Leva os teus dados contigo ou apaga a conta de vez.') ?></p></div></header>
       <div class="st-row">
         <span class="pg-ico sm" style="--tone:var(--fn-gold)" aria-hidden="true"><i class="bi bi-gem"></i></span>
         <div class="pg-grow">

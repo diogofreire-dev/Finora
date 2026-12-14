@@ -190,6 +190,15 @@ a { color: inherit; }
 .au-btn:hover { background: var(--au-btn-hover); }
 .au-btn:active { transform: translateY(1px); }
 .au-btn:disabled { opacity: .6; cursor: progress; }
+.au-btn-ghost { margin-top: 10px; background: transparent; color: var(--au-text); border: 1px solid var(--au-line); }
+.au-btn-ghost:hover { background: var(--au-paper); color: var(--au-text); }
+
+/* Autorizar a app: o que ela pode e não pode fazer */
+.au-scopes { list-style: none; margin: 0 0 22px; padding: 16px 18px; display: grid; gap: 12px; border: 1px solid var(--au-line); border-radius: 14px; font-size: 15px; line-height: 1.4; }
+.au-scopes li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; }
+.au-scopes i { font-size: 16px; line-height: 1.3; }
+.au-scopes .yes i { color: var(--au-ok); }
+.au-scopes .no i { color: var(--au-muted); }
 .au-btn-quiet {
   width: 100%; height: 44px; border: 1px solid var(--au-line); border-radius: 12px; background: transparent;
   color: var(--au-text); font: 500 14px var(--au-font); cursor: pointer;

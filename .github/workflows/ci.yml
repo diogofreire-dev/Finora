@@ -119,6 +119,9 @@ jobs:
       - name: Transações e saldo dos cartões
         run: php tests/transactions_test.php http://127.0.0.1:8000/site
 
+      - name: API da app (autorização e tokens)
+        run: php tests/api_test.php http://127.0.0.1:8000/site
+
       - name: Log do servidor PHP (se falhar)
         if: failure()
         run: cat /tmp/php-server.log

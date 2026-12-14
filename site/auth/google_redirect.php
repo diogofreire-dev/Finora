@@ -28,6 +28,8 @@ if (isset($_GET['link'])) {
     }
 } else {
     unset($_SESSION['google_link']);   // login normal com Google: um pedido de ligação a meio fica sem efeito
+    require_once __DIR__ . '/../helpers/paths.php';
+    $_SESSION['google_next'] = safe_next($_GET['next'] ?? null);   // página pedida antes do login (só da Finora)
 }
 
 // Gerar state anti-CSRF
