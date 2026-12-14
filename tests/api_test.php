@@ -58,8 +58,9 @@ check('autorizar devolve um código à app, com o mesmo state', str_starts_with(
 check('a base de dados guarda só o hash do código', $row('SELECT 1 AS x FROM api_codes WHERE code_hash = :c', [':c' => hash('sha256', $q['code'] ?? '')]) && !$row('SELECT 1 AS x FROM api_codes WHERE code_hash = :c', [':c' => $q['code'] ?? '']));
 $demo = new Browser($base); $demo->req('auth/demo.php');
 if ($demoId = (int) ($row("SELECT id FROM users WHERE email = 'demo@finora.test'")['id'] ?? 0)) {
+    $before = $codes($demoId);
     $demo->req($page, ['csrf_token' => 'x']); $demo->post($page, []);
-    check('a conta de demonstração não autoriza telemóveis', $codes($demoId) === 0);
+    check('a conta de demonstração não autoriza telemóveis', $codes($demoId) === $before);
 }
 
 echo "Trocar o código por um token\n";

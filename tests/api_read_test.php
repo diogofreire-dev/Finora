@@ -133,7 +133,7 @@ foreach (['overview', 'transactions', "transactions?card_id=$cardB", 'transactio
     check("$path não mostra nada da outra conta", !str_contains(json_encode($get($path), JSON_UNESCAPED_UNICODE), 'SEGREDO'));
 }
 check('a outra conta vê os seus dados (o teste acima prova alguma coisa)', substr_count(json_encode(array_map(fn($p) => $get($p, $tokenB), ['overview', 'transactions', 'cards', 'budgets', 'reminders', 'savings'])), 'SEGREDO') >= 8);
-foreach (['overview', 'transactions', 'cards', 'budgets', 'reminders', 'savings'] as $r) check("$r é só de leitura", api('POST', $r, $token, [])[0] === 405 && api('DELETE', $r, $token)[0] === 405);
+foreach (['overview', 'cards', 'budgets', 'reminders', 'savings'] as $r) check("$r é só de leitura", api('POST', $r, $token, [])[0] === 405 && api('DELETE', $r, $token)[0] === 405);
 
 echo "Língua da conta\n";
 $pdo->prepare("UPDATE user_settings SET language = 'en' WHERE user_id = ?")->execute([$uid]);

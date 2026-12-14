@@ -109,7 +109,8 @@ jobs:
 
       - name: Abrir todas as páginas
         run: |
-          php -S 127.0.0.1:8000 -t . > /tmp/php-server.log 2>&1 &
+          # Vários processos: os testes com pedidos ao mesmo tempo não provavam nada com um só
+          PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8000 -t . > /tmp/php-server.log 2>&1 &
           sleep 1
           tests/smoke.sh http://127.0.0.1:8000/site demo@finora.test '${{ steps.seed.outputs.pass }}'
 
@@ -124,6 +125,9 @@ jobs:
 
       - name: API da app (leitura, igual ao site)
         run: php tests/api_read_test.php http://127.0.0.1:8000/site
+
+      - name: API da app (registar, editar e apagar)
+        run: php tests/api_write_test.php http://127.0.0.1:8000/site
 
       - name: Log do servidor PHP (se falhar)
         if: failure()
