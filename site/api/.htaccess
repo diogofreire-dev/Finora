@@ -1,0 +1,6 @@
+# Todos os endereços da API (api/v1/token, api/v1/me, …) são tratados pelo index.php.
+# O cabeçalho Authorization chega ao PHP pelo mod_php; em CGI/FPM o Apache tira-o, e esta regra repõe-no.
+RewriteEngine On
+RewriteCond %{HTTP:Authorization} .
+RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteRule !^index\.php$ index.php [L]

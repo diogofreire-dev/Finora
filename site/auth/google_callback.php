@@ -154,6 +154,9 @@ if (isset($_SESSION['google_link'])) {
     settingsFlash('success', t('Conta Google ligada. Já podes entrar com ela. Enviámos um aviso para o teu email.'));
 }
 
+$next = $_SESSION['google_next'] ?? null;   // já validada pelo safe_next() no google_redirect.php
+unset($_SESSION['google_next']);
+
 // Primeiro pela conta Google já ligada; só depois pelo email
 $stmt = $pdo->prepare('SELECT id, username, google_id, email_verified FROM users WHERE google_id = :gid LIMIT 1');
 $stmt->execute([':gid' => $googleId]);
@@ -181,7 +184,7 @@ if ($user) {
         }
     }
     session_login($pdo, (int) $user['id']);
-    header('Location: ../dashboard.php');
+    header('Location: ' . ($next ?? '../dashboard.php'));
     exit;
 }
 
@@ -200,7 +203,7 @@ try {
         $pdo->prepare('INSERT INTO user_settings (user_id, language, onboarded) VALUES (:uid, :lang, 0)')->execute([':uid' => $newId, ':lang' => current_lang()]);
     } catch (PDOException $e) {}
     session_login($pdo, $newId);
-    header('Location: ../dashboard.php');
+    header('Location: ' . ($next ?? '../dashboard.php'));
     exit;
 } catch (PDOException $e) {
     error_log('[google_callback] ' . $e->getMessage());

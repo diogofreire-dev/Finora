@@ -104,6 +104,11 @@ class EmailService {
         catch (Exception $e) { error_log($e->getMessage()); return false; }
     }
 
+    public function sendDeviceLinkedNotification($email, $username, string $device) {
+        try { return $this->sendMail($email, t('Telemóvel ligado à tua conta — Finora'), $this->tplDeviceLinked($username, $device)); }
+        catch (Exception $e) { error_log($e->getMessage()); return false; }
+    }
+
     // $googleEmail: a conta Google que foi ligada, ou null quando foi desligada
     public function sendGoogleLinkNotification($email, $username, ?string $googleEmail) {
         $subject = $googleEmail !== null ? t('Conta Google ligada — Finora') : t('Conta Google desligada — Finora');
@@ -463,6 +468,29 @@ HTML;
         </td></tr>
 HTML;
         return $this->base($done ? $this->L('O email da tua conta Finora mudou') : $this->L('Pediram para mudar o email da tua conta Finora'), $body);
+    }
+
+    private function tplDeviceLinked(string $username, string $device): string {
+        $h = $this->header('Telemóvel ligado à tua conta', 'A app da Finora entrou na tua conta');
+        $url  = $this->baseUrl . '/pages/settings.php#dispositivos';
+        $body = $h . <<<HTML
+        <tr><td style="padding:40px 32px 32px">
+          <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username)}</p>
+          <p style="margin:0 0 24px;font-size:15px;color:#5f6982;line-height:1.7">{$this->L('A app da Finora em «{device}» passou a ter acesso à tua conta: pode ver os teus dados e registar, editar e apagar transações.', ['device' => $device])}</p>
+
+          <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdf2f2;border:1px solid #fca5a5;border-radius:10px;margin-bottom:28px"><tr><td style="padding:14px 18px">
+            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('Não foste tu?')}</div>
+            <div style="font-size:13px;color:#b91c1c">{$this->L('Muda já a palavra-passe. Isso desliga todos os telemóveis e termina a sessão em todos os outros dispositivos.')}</div>
+          </td></tr></table>
+
+          <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px"><tr><td align="center">
+            <a href="{$url}" style="display:inline-block;background:#14213d;color:#f3e7c8;text-decoration:none;font-size:15px;font-weight:600;padding:13px 36px;border-radius:10px">{$this->L('Ver os dispositivos ligados')}</a>
+          </td></tr></table>
+
+          <p style="margin:0;font-size:12px;color:#9ca3af;line-height:1.6">{$this->L('Este email é um aviso de segurança automático.')}</p>
+        </td></tr>
+HTML;
+        return $this->base($this->L('A app da Finora entrou na tua conta'), $body);
     }
 
     private function tplGoogleLink(string $username, ?string $googleEmail): string {
