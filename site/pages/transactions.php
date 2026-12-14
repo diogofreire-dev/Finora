@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../config/db.php';
 $uid = $_SESSION['user_id'] ?? null;
 require_once __DIR__ . '/../helpers/theme_helper.php';
 require_once __DIR__ . '/../helpers/transactions.php';   // regras e saldo dos cartões
+require_once __DIR__ . '/../helpers/account_data.php';   // a lista e os totais, iguais aos da app
 $currentTheme = getUserTheme($pdo, $uid);
 
 $message = '';
@@ -55,30 +56,11 @@ $stmt->execute([':uid' => $uid]);
 $cards = $stmt->fetchAll();
 
 // ── CONSULTA (só cartões ativos ou sem cartão) ──────────────────────────────
-$sql = "
-    SELECT t.*, c.name AS card_name
-    FROM transactions t
-    LEFT JOIN cards c ON c.id = t.card_id
-    WHERE t.user_id = :uid
-      AND (t.card_id IS NULL OR c.active = 1)
-      AND t.transaction_date >= :from AND t.transaction_date < :to
-";
-$params = [':uid' => $uid, ':from' => date('Y-m-01', $monthTs), ':to' => $nextMonth . '-01'];
-if ($category !== '') { $sql .= " AND t.category = :cat"; $params[':cat'] = $category; }
-if ($card_id)         { $sql .= " AND t.card_id = :cid"; $params[':cid'] = $card_id; }
-if ($q !== '') {
-    // Escapar % e _ para a pesquisa ser literal
-    $sql .= " AND t.description LIKE :q";
-    $params[':q'] = '%' . addcslashes($q, '%_\\') . '%';
-}
-$sql .= " ORDER BY t.transaction_date DESC, t.id DESC LIMIT 200";
-
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$transactions = $stmt->fetchAll();
-
-$total    = array_sum(array_column($transactions, 'amount'));
-$count    = count($transactions);
+const TX_PAGE_MAX = 200;
+$filters      = ['category' => $category, 'card_id' => $card_id, 'q' => $q];
+$transactions = tx_month($pdo, (int) $uid, $month, $filters, TX_PAGE_MAX);
+['count' => $count, 'total' => $total] = tx_month_totals($pdo, (int) $uid, $month, $filters);   // do mês todo, mesmo acima das 200
+$count        = (int) $count;
 $filtered = $category !== '' || $card_id || $q !== '';
 
 $stmt = $pdo->prepare("SELECT COUNT(*) FROM transactions WHERE user_id = :uid");
@@ -302,7 +284,7 @@ function day_label(string $day): string {
         </ul>
       </section>
     <?php endforeach; ?>
-    <?php if ($count >= 200): ?>
+    <?php if ($count > TX_PAGE_MAX): ?>
       <p class="tx-limit"><?= te('A mostrar as 200 transações mais recentes deste mês. Usa a pesquisa ou os filtros para encontrares as restantes.') ?></p>
     <?php endif; ?>
   <?php endif; ?>

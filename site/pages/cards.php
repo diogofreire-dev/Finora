@@ -4,6 +4,7 @@ require_once __DIR__ . '/../helpers/auth.php';
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../helpers/banks.php';
 require_once __DIR__ . '/../helpers/bank_watermark.php';
+require_once __DIR__ . '/../helpers/account_data.php';
 $uid = $_SESSION['user_id'] ?? null;
 require_once __DIR__ . '/../helpers/theme_helper.php';
 $currentTheme = getUserTheme($pdo, $uid);
@@ -88,18 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']) && $_POST[
     }
 }
 
-$stmt = $pdo->prepare("
-    SELECT c.id, c.name, c.color, c.bank, c.limit_amount, c.balance, c.active, c.created_at,
-           COALESCE(SUM(t.amount), 0) as total_spent,
-           COUNT(t.id) as transaction_count
-    FROM cards c
-    LEFT JOIN transactions t ON t.card_id = c.id
-    WHERE c.user_id = :uid
-    GROUP BY c.id
-    ORDER BY c.active DESC, c.created_at DESC
-");
-$stmt->execute([':uid' => $uid]);
-$allCards = $stmt->fetchAll();
+$allCards = cards_with_totals($pdo, (int) $uid);
 
 // Último pagamento de extrato de cada cartão
 $lastPay = [];

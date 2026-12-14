@@ -11,25 +11,9 @@ require_once __DIR__ . '/../site/helpers/api_tokens.php';
 $base = rtrim($argv[1] ?? '', '/');
 if ($base === '') { fwrite(STDERR, "Uso: php tests/api_test.php <url da pasta site>\n"); exit(2); }
 
-// Um pedido da app: sem cookies, com o token no cabeçalho. Devolve [código, json, cabeçalhos]
-function api(string $method, string $path, ?string $token = null, $body = null, array $headers = []): array {
-    global $base;
-    $ch = curl_init("$base/api/v1/$path");
-    if ($token !== null) $headers[] = "Authorization: Bearer $token";
-    if (is_array($body)) { $body = json_encode($body); $headers[] = 'Content-Type: application/json'; }
-    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => 30]);
-    if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
-    $raw = (string) curl_exec($ch);
-    $n = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
-    return [curl_getinfo($ch, CURLINFO_RESPONSE_CODE), json_decode(substr($raw, $n), true), substr($raw, 0, $n)];
-}
 $pkce = function (): array { $v = b64url(random_bytes(48)); return [$v, b64url(hash('sha256', $v, true))]; };
 $swap = fn(string $code, string $verifier) => api('POST', 'token', null, ['code' => $code, 'code_verifier' => $verifier]);
-// Um token pronto a usar, sem passar pelo browser
-$connect = function (int $uid, string $device = 'Telemóvel de teste') use ($pdo, $pkce): string {
-    [$v, $c] = $pkce();
-    return api_code_exchange($pdo, api_code_create($pdo, $uid, $c, $device), $v)['token'];
-};
+$connect = fn(int $uid, string $device = 'Telemóvel de teste'): string => test_token($pdo, $uid, $device);
 $row = function (string $sql, array $args = []) use ($pdo) { $st = $pdo->prepare($sql); $st->execute($args); return $st->fetch(); };
 $throttleReset = fn() => $pdo->exec("DELETE FROM auth_throttle WHERE action = 'api_token'");
 $throttleReset();

@@ -1385,6 +1385,7 @@ return [
     'Demasiados pedidos. Espera uns minutos e tenta outra vez.' => 'Too many requests. Wait a few minutes and try again.',
     'Algo correu mal do nosso lado. Tenta outra vez.' => 'Something went wrong on our side. Please try again.',
     'O pedido tem de ser em JSON.' => 'The request must be JSON.',
+    'O parâmetro {name} não é válido.' => 'The {name} parameter isn’t valid.',
     'O pedido é demasiado grande.' => 'The request is too large.',
     'O pedido não é um objeto JSON válido.' => 'The request isn’t a valid JSON object.',
     'A sessão da app terminou. Entra outra vez.' => 'The app session has ended. Please log in again.',

@@ -6,6 +6,7 @@ $uid = $_SESSION['user_id'] ?? null;
 require_once __DIR__ . '/../helpers/theme_helper.php';
 $currentTheme = getUserTheme($pdo, $uid);
 require_once __DIR__ . '/../helpers/reminder_dates.php';
+require_once __DIR__ . '/../helpers/account_data.php';   // estado dos lembretes e totais, iguais aos da app
 require_once __DIR__ . '/../helpers/transactions.php';   // tx_create(): a transação de um lembrete pago
 
 $categories = ['Compras','Alimentação','Transporte','Saúde','Entretenimento','Educação','Casa','Outros'];
@@ -106,29 +107,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Fetch all reminders — inclui paid=1 separadamente
-$stmt = $pdo->prepare("
-    SELECT r.*, c.name as card_name,
-           CASE
-             WHEN r.paid = 1 THEN 'paid'
-             WHEN r.active = 0 THEN 'inactive'
-             WHEN r.due_date < CURDATE() THEN 'overdue'
-             WHEN r.due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY) THEN 'upcoming'
-             ELSE 'future'
-           END as status
-    FROM payment_reminders r
-    LEFT JOIN cards c ON c.id = r.card_id
-    WHERE r.user_id = :uid
-    ORDER BY
-      CASE WHEN r.paid=1 THEN 2 WHEN r.active=0 THEN 3 ELSE 1 END,
-      r.due_date ASC
-");
-$stmt->execute([':uid'=>$uid]);
-$reminders = $stmt->fetchAll();
+$reminders = reminders_with_status($pdo, (int) $uid);
 
 // ── Calendário do mês (?m=AAAA-MM) ───────────────────────────────────────────
 // "Hoje" vem do MySQL: o PHP está noutro fuso e as datas guardadas usam o relógio da BD
-$todayYmd = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
+$todayYmd = db_today($pdo);
 $calParam = (string) ($_GET['m'] ?? '');
 $calFrom  = preg_match('/^(20[0-9]{2})-(0[1-9]|1[0-2])$/', $calParam)
           ? new DateTimeImmutable($calParam . '-01')
@@ -172,49 +155,15 @@ $calNext = $calFrom->modify('+1 month')->format('Y-m');
 $weekdays = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 
 // ── Resumo do mês ────────────────────────────────────────────────────────────
-$total_month = 0; $overdue_count = 0; $upcoming_count = 0; $paid_month_total = 0;
-$today = new DateTime(); $endOfMonth = new DateTime('last day of this month');
-$startOfMonth = new DateTime('first day of this month');
-
-foreach($reminders as $r) {
-    if ($r['status'] === 'inactive') continue;
-
-    $dueDate = new DateTime($r['due_date']);
-
-    // Pagos este mês
-    if ($r['status'] === 'paid' && $r['last_paid_date']) {
-        $paidDate = new DateTime($r['last_paid_date']);
-        if ($paidDate >= $startOfMonth && $paidDate <= $today) {
-            $paid_month_total += $r['amount'];
-        }
-    }
-
-    // A pagar este mês (ainda não pagos)
-    if ($r['status'] !== 'paid' && $dueDate <= $endOfMonth && $dueDate >= $today) {
-        $total_month += $r['amount'];
-    }
-
-    if ($r['status'] === 'overdue')  $overdue_count++;
-    if ($r['status'] === 'upcoming') $upcoming_count++;
-}
-
-// Pago este mês via histórico também
-$stmtPaid = $pdo->prepare("
-    SELECT COALESCE(SUM(rh.amount),0) as total
-    FROM reminder_history rh
-    INNER JOIN payment_reminders r ON r.id = rh.reminder_id
-    WHERE r.user_id = :uid
-      AND rh.paid_date >= DATE_FORMAT(CURDATE(),'%Y-%m-01')
-      AND rh.paid_date <= CURDATE()
-");
-$stmtPaid->execute([':uid'=>$uid]);
-$paid_month_total = floatval($stmtPaid->fetch()['total']);
+$total_month      = reminders_due_this_month($reminders, $todayYmd);
+$paid_month_total = reminders_paid_this_month($pdo, (int) $uid);
 
 $stmt = $pdo->prepare("SELECT id, name FROM cards WHERE user_id = :uid AND active = 1 ORDER BY name");
 $stmt->execute([':uid'=>$uid]);
 $cards = $stmt->fetchAll();
 
 $overdueReminders   = array_filter($reminders, fn($r) => $r['status'] === 'overdue');
+$overdue_count      = count($overdueReminders);
 $upcomingReminders  = array_filter($reminders, fn($r) => $r['status'] === 'upcoming');
 $futureReminders    = array_filter($reminders, fn($r) => $r['status'] === 'future');
 $paidReminders      = array_filter($reminders, fn($r) => $r['status'] === 'paid');

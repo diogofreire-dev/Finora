@@ -1,5 +1,5 @@
 <?php
-// tests/browser.php — peças comuns aos testes que usam o site como uma pessoa (session_test, transactions_test).
+// tests/browser.php — peças comuns aos testes que usam o site como uma pessoa (session_test, transactions_test) ou como a app (api_test, api_read_test).
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }   // só na linha de comandos, nunca pelo browser
 
 $fail = 0;
@@ -24,6 +24,26 @@ function test_account(PDO $pdo, string $email, string $password): int {
 }
 
 // Um browser: guarda os cookies e não segue redirecionamentos
+// Um token pronto a usar, sem passar pelo browser
+function test_token(PDO $pdo, int $uid, string $device = 'Telemóvel de teste'): string {
+    require_once __DIR__ . '/../site/helpers/api_tokens.php';
+    $v = b64url(random_bytes(48));
+    return api_code_exchange($pdo, api_code_create($pdo, $uid, b64url(hash('sha256', $v, true)), $device), $v)['token'];
+}
+
+// Um pedido da app: sem cookies, com o token no cabeçalho. Devolve [código, json, cabeçalhos]
+function api(string $method, string $path, ?string $token = null, $body = null, array $headers = []): array {
+    global $base;
+    $ch = curl_init("$base/api/v1/$path");
+    if ($token !== null) $headers[] = "Authorization: Bearer $token";
+    if (is_array($body)) { $body = json_encode($body); $headers[] = 'Content-Type: application/json'; }
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => 30]);
+    if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+    $raw = (string) curl_exec($ch);
+    $n = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+    return [curl_getinfo($ch, CURLINFO_RESPONSE_CODE), json_decode(substr($raw, $n), true), substr($raw, 0, $n)];
+}
+
 class Browser {
     private $ch;
     public function __construct(private string $base) { $this->ch = curl_init(); }
