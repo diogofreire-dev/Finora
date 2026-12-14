@@ -32,8 +32,9 @@ function csp_policy(): string {
         "object-src 'none'",
         "base-uri 'self'",
         "frame-ancestors 'none'",                      // ninguém põe a Finora num iframe (clickjacking)
-        // Depois de um formulário, só se pode ir para a própria Finora ou para o Stripe (pagar / gerir o Pro)
-        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+        // Depois de um formulário, só se pode ir para a própria Finora, para o Stripe (pagar / gerir o Pro)
+        // ou para o Google (ligar a conta, depois de confirmar a palavra-passe nas Definições)
+        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com https://accounts.google.com",
     ];
     if ($https) $rules[] = 'upgrade-insecure-requests';
     return implode('; ', $rules);

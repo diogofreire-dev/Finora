@@ -218,8 +218,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flash = ['info', t('Alteração de email cancelada.')];
         }
 
+        elseif ($action === 'link_google') {
+            // Ligar uma conta Google é dar outra entrada na conta: pede a palavra-passe, como mudar o email
+            if ($user['google_id']) {
+                $flash = ['info', t('Já tens uma conta Google ligada.')];
+            } elseif ($err = check_current_password($pdo, $uid, $_POST['current_password_google'] ?? '')) {
+                $flash = ['danger', $err];
+                $open  = 'formGoogle';
+            } else {
+                google_link_allow((int) $uid);
+                header('Location: ../auth/google_redirect.php?link=1', true, 303);
+                exit;
+            }
+        }
+
         elseif ($action === 'unlink_google') {
-            $pdo->prepare("UPDATE users SET google_id = NULL WHERE id = :uid")->execute([':uid' => $uid]);
+            if ($user['google_id']) {
+                $pdo->prepare("UPDATE users SET google_id = NULL WHERE id = :uid")->execute([':uid' => $uid]);
+                try { (new EmailService())->sendGoogleLinkNotification($user['email'], $user['username'], null); } catch (Exception $e) {}
+            }
             $flash = ['success', t('Conta Google desligada. Passas a entrar com email e palavra-passe.')];
         }
 
@@ -480,7 +497,7 @@ $since        = strtotime($user['created_at']);
     /* Apagar conta */
     .st-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--fn-text); cursor: pointer; }
     .st-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: #d92d20; flex-shrink: 0; }
-    .st-form .st-sub a, .st-foot a { color: inherit; text-underline-offset: 3px; }
+    .st-form .st-sub a, .st-form .hint a, .st-foot a { color: inherit; text-underline-offset: 3px; }
     #apagar-conta { scroll-margin-top: 90px; }
   </style>
   <link rel="stylesheet" href="../css/finora.css?v=11">
@@ -667,9 +684,26 @@ include __DIR__ . '/../components/sidebar.php';
             <button type="submit" class="btn-s btn-s-danger"><?= te('Desligar') ?></button>
           </form>
         <?php else: ?>
-          <a href="../auth/google_redirect.php?link=1" class="btn-s"><i class="bi bi-link-45deg"></i> <?= te('Ligar') ?></a>
+          <button type="button" class="btn-s" data-bs-toggle="collapse" data-bs-target="#formGoogle" aria-label="<?= te('Ligar conta Google') ?>" aria-expanded="<?= $openForm === 'formGoogle' ? 'true' : 'false' ?>" aria-controls="formGoogle">
+            <i class="bi bi-link-45deg"></i> <?= te('Ligar') ?>
+          </button>
         <?php endif; ?>
       </div>
+      <?php if (!$user['google_id']): ?>
+      <div class="collapse st-form <?= $openForm === 'formGoogle' ? 'show' : '' ?>" id="formGoogle">
+        <form method="post">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="link_google">
+          <label class="form-label" for="current_password_google"><?= te('Palavra-passe atual') ?></label>
+          <input type="password" id="current_password_google" name="current_password_google" class="form-control" required autocomplete="current-password" aria-describedby="googleHint">
+          <p class="hint mb-3" id="googleHint"><?= te('Confirmamos que és tu antes de abrirmos a página do Google.') ?> <a href="../auth/forgot_password.php"><?= te('Não sabes a palavra-passe?') ?></a></p>
+          <div class="acts">
+            <button type="button" class="btn-s" data-bs-toggle="collapse" data-bs-target="#formGoogle"><?= te('Cancelar') ?></button>
+            <button type="submit" class="btn-s btn-s-primary"><?= te('Continuar para o Google') ?></button>
+          </div>
+        </form>
+      </div>
+      <?php endif; ?>
   </section>
 
   <!-- APARÊNCIA -->

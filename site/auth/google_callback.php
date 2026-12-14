@@ -121,11 +121,18 @@ function settingsFlash(string $type, string $text): void {
     exit;
 }
 
-// Modo ligar conta (chamado a partir das definições)
-$linkUid = (int) ($_SESSION['google_link_uid'] ?? 0);
-unset($_SESSION['google_link_uid']);
+// Aviso de segurança para o dono da conta, na língua dele. Uma falha no email não impede a ligação.
+function googleLinkedNotice(PDO $pdo, int $uid, string $googleEmail): void {
+    require_once __DIR__ . '/../../config/EmailService.php';
+    $st = $pdo->prepare('SELECT u.email, u.username, s.language FROM users u LEFT JOIN user_settings s ON s.user_id = u.id WHERE u.id = :id');
+    $st->execute([':id' => $uid]);
+    if (!$u = $st->fetch()) return;
+    if (!empty($u['language'])) set_lang($u['language']);
+    try { (new EmailService())->sendGoogleLinkNotification($u['email'], $u['username'], $googleEmail); } catch (Exception $e) {}
+}
 
-if ($linkUid && $linkUid === (int) ($_SESSION['user_id'] ?? 0)) {
+// Modo ligar conta (chamado a partir das definições, depois de confirmar a palavra-passe)
+if (isset($_SESSION['google_link'])) {
     // A palavra-passe pode ter mudado enquanto a pessoa estava na página do Google. Uma sessão antiga
     // não pode ligar uma conta Google: seria uma maneira de continuar a entrar na conta.
     if (!session_is_valid($pdo)) {
@@ -133,12 +140,18 @@ if ($linkUid && $linkUid === (int) ($_SESSION['user_id'] ?? 0)) {
         header('Location: login.php');
         exit;
     }
+    $linkUid = (int) $_SESSION['user_id'];
+    $allowed = google_link_allowed($linkUid);
+    unset($_SESSION['google_link']);
+    if (!$allowed) settingsFlash('danger', t('A ligação ao Google demorou demasiado. Tenta outra vez.'));
+
     $stmt = $pdo->prepare('SELECT id FROM users WHERE google_id = :gid AND id != :uid LIMIT 1');
     $stmt->execute([':gid' => $googleId, ':uid' => $linkUid]);
     if ($stmt->fetch()) settingsFlash('danger', t('Esta conta Google já está ligada a outro utilizador.'));
     $pdo->prepare('UPDATE users SET google_id = :gid WHERE id = :uid')
         ->execute([':gid' => $googleId, ':uid' => $linkUid]);
-    settingsFlash('success', t('Conta Google ligada. Já podes entrar com ela.'));
+    googleLinkedNotice($pdo, $linkUid, $googleEmail);
+    settingsFlash('success', t('Conta Google ligada. Já podes entrar com ela. Enviámos um aviso para o teu email.'));
 }
 
 // Primeiro pela conta Google já ligada; só depois pelo email
@@ -164,6 +177,7 @@ if ($user) {
         } else {
             $pdo->prepare('UPDATE users SET google_id = :gid WHERE id = :id')
                 ->execute([':gid' => $googleId, ':id' => $user['id']]);
+            googleLinkedNotice($pdo, (int) $user['id'], $googleEmail);
         }
     }
     session_login($pdo, (int) $user['id']);
