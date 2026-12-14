@@ -65,8 +65,9 @@ A aplicação passou por uma auditoria baseada no OWASP Top 10. As correções e
 - **XSS:** além de escapar tudo o que vai para o HTML, há uma Content-Security-Policy com nonce: cada pedido gera um valor aleatório e só correm os scripts que o têm, por isso um script injetado não corre. Sem `onclick=` nem outros eventos inline.
 - **Cabeçalhos de segurança:** HSTS, `X-Frame-Options` e `frame-ancestors` (contra clickjacking), `nosniff`, `Referrer-Policy`, `Permissions-Policy` e `Cross-Origin-Opener-Policy`. Nota **A+** no securityheaders.com.
 - **Pagamentos (Finora Pro):** o cartão é escrito na página do Stripe e nunca passa pela Finora. Cada webhook tem a assinatura HMAC verificada em tempo constante, eventos com mais de 5 minutos são recusados (replay) e cada evento só é tratado uma vez.
+- **API para a app de telemóvel:** login no browser com PKCE (a app nunca vê a palavra-passe), um token por telemóvel guardado só como hash, que se desliga nas Definições, e uma compra repetida por falha de rede só fica registada uma vez. Endereços, exemplos e decisões em [docs/API.md](docs/API.md).
 - **Conta de demonstração:** é partilhada por todos os visitantes, por isso é só de leitura **no servidor**: qualquer pedido que não seja GET é recusado antes de a página correr, mesmo que alguém o faça à mão. Tem limites por IP e é reposta todas as noites.
-- **Ficheiros internos:** o `.htaccess` devolve 404 a `config/`, `database/`, `vendor/`, `cron/` e a ficheiros escondidos.
+- **Ficheiros internos:** o `.htaccess` devolve 404 a `config/`, `database/`, `vendor/`, `cron/`, `tests/` e a ficheiros escondidos.
 
 ## Tecnologias
 
@@ -150,17 +151,20 @@ As notificações dentro da app não precisam de cron: são geradas uma vez por 
 tests/smoke.sh http://localhost/Finora/site demo@finora.test 'palavra-passe-da-demo'
 ```
 
-Entra com a conta demo e abre todas as páginas. Falha se alguma não responder ou mostrar um erro de PHP. O GitHub Actions corre isto em cada pull request, juntamente com o `php -l` e o `gitleaks` (ver `.github/workflows/ci.yml`).
+Entra com a conta demo e abre todas as páginas. Falha se alguma não responder ou mostrar um erro de PHP. Os outros testes da pasta `tests/` cobrem sessões, transações, a API e as ferramentas do Assistente; cada um diz no início como se usa. Só se correm no computador ou no CI, nunca em produção.
+
+O GitHub Actions corre tudo em cada pull request, em PHP 8.2 e 8.3, juntamente com o `php -l` e o `gitleaks` (ver `.github/workflows/ci.yml`).
 
 ## Estrutura
 
 ```
 config/        ligação à BD e chaves (os .php reais estão fora do git)
-cron/          envio de lembretes por email
+cron/          trabalho diário: lembretes por email e limpeza dos dados fora do prazo
 database/      schema.sql, migrações e seed_demo.php
-docs/          instalação no Azure, email, lembretes, NIF e segurança da IA (índice em docs/README.md)
-tests/         smoke.sh (abre todas as páginas com sessão iniciada)
+docs/          API, instalação no Azure, email, lembretes, NIF e segurança da IA (índice em docs/README.md)
+tests/         smoke.sh (abre todas as páginas) e testes de sessões, transações, API e Assistente
 site/
+  api/         API da app para telemóvel (docs/API.md)
   auth/        login, registo, Google, recuperação e verificação
   pages/       uma página por funcionalidade
   helpers/     autenticação, CSRF, limites de tentativas, NIF, cotações, notificações…

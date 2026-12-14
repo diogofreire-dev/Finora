@@ -14,7 +14,6 @@
 // Editar (PUT) e apagar (DELETE) já se podem repetir sem estragos.
 // Testes: tests/api_write_test.php
 
-const API_KEY_DAYS  = 30;   // durante quanto tempo uma repetição é reconhecida (a app pode estar dias sem rede)
 const API_TX_FIELDS = ['amount_cents', 'description', 'category', 'date', 'card_id'];
 
 // Recusa a devolver à app. Uma exceção, e não api_error(), para a transação da base de dados ser desfeita.

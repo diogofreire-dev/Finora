@@ -129,6 +129,12 @@ jobs:
       - name: API da app (registar, editar e apagar)
         run: php tests/api_write_test.php http://127.0.0.1:8000/site
 
+      - name: API da app (a documentação diz a verdade)
+        run: php tests/api_docs_test.php http://127.0.0.1:8000/site
+
+      - name: Prazos da política de privacidade
+        run: php tests/retention_test.php
+
       - name: Log do servidor PHP (se falhar)
         if: failure()
         run: cat /tmp/php-server.log
