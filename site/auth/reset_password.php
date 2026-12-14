@@ -36,7 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $status === 'valid') {
         // e o bloqueio por tentativas falhadas é levantado. O token só serve uma vez.
         $pdo->prepare('UPDATE users SET password_hash = :hash, password_reset_token = NULL, password_reset_expires = NULL,
                               last_password_change = NOW(), failed_login_attempts = 0, login_locked_until = NULL,
-                              email_verified = 1, verification_token = NULL, verification_expires = NULL
+                              email_verified = 1, verification_token = NULL, verification_expires = NULL,
+                              pending_email = NULL, pending_email_token = NULL, pending_email_expires = NULL
                        WHERE id = :id AND password_reset_token = :h')
             ->execute([':hash' => password_hash($password, PASSWORD_DEFAULT), ':id' => $user['id'], ':h' => hash('sha256', $token)]);
         $status = 'success';

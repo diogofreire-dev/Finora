@@ -168,7 +168,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $flash = ['danger', implode("\n", $errors)];
                 $open  = 'formPassword';
             } else {
-                $pdo->prepare("UPDATE users SET password_hash = :h, last_password_change = NOW() WHERE id = :uid")
+                // Cancela também uma mudança de email por confirmar: pode ter sido pedida por quem sabia a palavra-passe antiga
+                $pdo->prepare("UPDATE users SET password_hash = :h, last_password_change = NOW(),
+                                                pending_email = NULL, pending_email_token = NULL, pending_email_expires = NULL WHERE id = :uid")
                     ->execute([':h' => password_hash($newPassword, PASSWORD_DEFAULT), ':uid' => $uid]);
                 // As outras sessões da conta terminam (a marca delas é a da palavra-passe antiga); esta continua,
                 // com um ID novo: um ID antigo que alguém tenha copiado deixa de servir
@@ -199,6 +201,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare("UPDATE users SET pending_email = :e, pending_email_token = :t, pending_email_expires = NOW() + INTERVAL 1 HOUR WHERE id = :uid")
                     ->execute([':e' => $newEmail, ':t' => hash('sha256', $token), ':uid' => $uid]);
                 if ((new EmailService())->sendEmailChangeVerification($newEmail, $user['username'], $token)) {
+                    // Avisa o endereço atual enquanto ainda dá para travar a mudança
+                    try { (new EmailService())->sendEmailChangeNotice($user['email'], $user['username'], $newEmail, false); } catch (Exception $e) {}
                     $flash = ['success', t('Enviámos um link de confirmação para {email}. Abre-o na próxima hora.', ['email' => $newEmail])];
                 } else {
                     $pdo->prepare("UPDATE users SET pending_email = NULL, pending_email_token = NULL, pending_email_expires = NULL WHERE id = :uid")

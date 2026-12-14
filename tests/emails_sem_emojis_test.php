@@ -21,6 +21,8 @@ $emails = [
     'orçamento (excedido)' => ['tplBudgetAlert', ['Marta', $bud + ['percentage' => 112]]],
     'mudar email'          => ['tplEmailChange', ['Marta', 'novo@finora.example', 'https://finora.example/c']],
     'palavra-passe'        => ['tplPasswordChanged', ['Marta']],
+    'mudança de email pedida' => ['tplEmailChangeNotice', ['Marta', 'novo@finora.example', false]],
+    'mudança de email feita'  => ['tplEmailChangeNotice', ['Marta', 'novo@finora.example', true]],
     'Google ligado'        => ['tplGoogleLink', ['Marta', 'marta@gmail.example']],
     'Google desligado'     => ['tplGoogleLink', ['Marta', null]],
     'conta apagada'        => ['tplAccountDeleted', ['Marta']],

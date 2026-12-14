@@ -11,6 +11,7 @@ A Finora envia os emails pela **API da Brevo** (HTTP, sem SMTP nem PHPMailer). T
 | Boas-vindas | `site/auth/verify.php` | Depois de confirmar o email |
 | Recuperar palavra-passe | `site/auth/forgot_password.php` | Link válido 1 hora |
 | Confirmar email novo | `site/pages/settings.php` | Mudança de email |
+| Aviso ao email antigo | `site/pages/settings.php`, `site/auth/verify_email_change.php` | Ao pedir a mudança e depois de confirmada |
 | Palavra-passe alterada / conta apagada | `site/pages/settings.php` | Avisos de segurança |
 | Conta Google ligada / desligada | `site/auth/google_callback.php`, `site/pages/settings.php` | Avisos de segurança |
 | Alerta de orçamento (80 % / 100 %) | `site/helpers/budget_alert_helper.php` | Ao abrir o dashboard |

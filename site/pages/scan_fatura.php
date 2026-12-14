@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../helpers/theme_helper.php';
 require_once __DIR__ . '/../helpers/categories.php';
 require_once __DIR__ . '/../helpers/import_rows.php'; // import_amount() e import_date()
+require_once __DIR__ . '/../helpers/transactions.php'; // regras e saldo dos cartões
 $uid = $_SESSION['user_id'] ?? null;
 $currentTheme = getUserTheme($pdo, $uid);
 
@@ -29,33 +30,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
     if ($amount === null)            $error = t('O valor tem de ser um número maior que zero.');
     elseif (!$date)                  $error = t('A data não é válida.');
     elseif ($date > date('Y-m-d'))   $error = t('A data não pode ser no futuro.');
-    elseif ($card_id) {
-        foreach ($cards as $c) {
-            if ((int) $c['id'] === $card_id && $c['limit_amount'] > 0 && $c['balance'] + $amount > $c['limit_amount']) {
-                $error = t('Esta despesa passa o limite disponível do cartão {name}.', ['name' => $c['name']]);
-            }
-        }
-    }
 
     if ($error) {
         $_SESSION['flash_scan'] = ['danger', $error];
     } else {
         try {
-            $pdo->beginTransaction();
             // O NIF fica na transação do próprio utilizador (source = 'qr'). Assim, da próxima vez,
             // a Finora lembra-se do nome que ELE escreveu, sem mexer em nada dos outros utilizadores.
-            $pdo->prepare("INSERT INTO transactions (user_id, card_id, amount, description, category, transaction_date, source, source_id, created_at)
-                           VALUES (:uid, :cid, :amt, :desc, :cat, :d, :src, :nif, NOW())")
-                ->execute([':uid' => $uid, ':cid' => $card_id, ':amt' => $amount, ':desc' => $desc, ':cat' => $category,
-                           ':d' => $date, ':src' => $nif ? 'qr' : null, ':nif' => $nif]);
-            if ($card_id) {
-                $pdo->prepare("UPDATE cards SET balance = balance + :amt WHERE id = :cid AND user_id = :uid")
-                    ->execute([':amt' => $amount, ':cid' => $card_id, ':uid' => $uid]);
-            }
-            $pdo->commit();
+            tx_create($pdo, (int) $uid, ['amount' => $amount, 'description' => $desc, 'category' => $category, 'transaction_date' => $date,
+                                         'card_id' => $card_id, 'source' => $nif ? 'qr' : null, 'source_id' => $nif]);
             $_SESSION['flash_scan'] = ['success', t('Despesa de {amount} em {place} guardada.', ['amount' => fmt_money($amount), 'place' => $desc])];
+        } catch (TxError $e) {
+            $_SESSION['flash_scan'] = ['danger', $e->reason === 'over_limit'
+                ? t('Esta despesa passa o limite disponível do cartão {name}.', ['name' => $e->card['name']]) : $e->getMessage()];
         } catch (PDOException $e) {
-            $pdo->rollBack();
             error_log('[scan_fatura] ' . $e->getMessage());
             $_SESSION['flash_scan'] = ['danger', t('Não foi possível guardar. Tenta outra vez.')];
         }
