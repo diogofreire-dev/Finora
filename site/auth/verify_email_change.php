@@ -13,8 +13,8 @@ $errors = [];
 // Procura pelo hash do token; a validade é comparada pelo MySQL, o relógio que a gravou.
 // (Antes comparava-se com o relógio do PHP, que está noutro fuso: o link expirava logo.)
 if (strlen($token) === 64 && ctype_xdigit($token)) {
-    $stmt = $pdo->prepare('SELECT id, pending_email, pending_email_expires > NOW() AS still_valid
-                           FROM users WHERE pending_email_token = :h LIMIT 1');
+    $stmt = $pdo->prepare('SELECT u.id, u.email, u.username, u.pending_email, u.pending_email_expires > NOW() AS still_valid, s.language
+                           FROM users u LEFT JOIN user_settings s ON s.user_id = u.id WHERE u.pending_email_token = :h LIMIT 1');
     $stmt->execute([':h' => hash('sha256', $token)]);
     $user = $stmt->fetch();
     if ($user) $status = $user['still_valid'] ? 'confirm' : 'expired';
@@ -32,6 +32,14 @@ if ($status === 'confirm' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                                   WHERE id = :id AND pending_email_token = :h AND pending_email_expires > NOW()');
             $upd->execute([':id' => $user['id'], ':h' => hash('sha256', $token)]);
             $status = $upd->rowCount() === 1 ? 'success' : 'invalid';
+            if ($status === 'success') {
+                // Avisa o endereço antigo, na língua da conta (a página continua na língua de quem a abriu)
+                require_once __DIR__ . '/../../config/EmailService.php';
+                $pageLang = current_lang();
+                if (!empty($user['language'])) set_lang($user['language']);
+                try { (new EmailService())->sendEmailChangeNotice($user['email'], $user['username'], $user['pending_email'], true); } catch (Exception $e) {}
+                set_lang($pageLang);
+            }
         } catch (PDOException $e) {
             // O email é UNIQUE: entretanto alguém criou uma conta com ele
             if ($e->getCode() === '23000') {

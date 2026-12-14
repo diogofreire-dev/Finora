@@ -85,8 +85,10 @@ function import_card_map(PDO $pdo, int $uid): array {
 
 // Grava as linhas válidas numa transação. Devolve [importadas, duplicadas ignoradas].
 function import_save(PDO $pdo, int $uid, array $rows, bool $skipDuplicates): array {
-    $ins = $pdo->prepare("INSERT INTO transactions (user_id, card_id, amount, description, category, transaction_date, created_at)
-                          VALUES (:uid, :cid, :amt, :desc, :cat, :date, NOW())");
+    // source = 'import': é histórico, não mexe no saldo dos cartões (nem agora, nem ao editar ou apagar;
+    // ver helpers/transactions.php). Antes, apagar uma importada descontava o que nunca tinha sido somado.
+    $ins = $pdo->prepare("INSERT INTO transactions (user_id, card_id, amount, description, category, transaction_date, source, created_at)
+                          VALUES (:uid, :cid, :amt, :desc, :cat, :date, 'import', NOW())");
     $dup = $pdo->prepare("SELECT 1 FROM transactions
                           WHERE user_id = :uid AND transaction_date = :date AND amount = :amt AND description = :desc LIMIT 1");
     $imported = $skipped = 0;

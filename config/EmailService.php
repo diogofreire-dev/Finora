@@ -92,6 +92,13 @@ class EmailService {
         } catch (Exception $e) { error_log($e->getMessage()); return false; }
     }
 
+    // Aviso para o endereço ANTIGO: ao pedir a mudança ($done = false, ainda dá para a travar) e depois de feita
+    public function sendEmailChangeNotice($oldEmail, $username, $newEmail, bool $done) {
+        $subject = $done ? t('O email da tua conta mudou — Finora') : t('Pedido para mudar o email da tua conta — Finora');
+        try { return $this->sendMail($oldEmail, $subject, $this->tplEmailChangeNotice($username, $newEmail, $done)); }
+        catch (Exception $e) { error_log($e->getMessage()); return false; }
+    }
+
     public function sendPasswordChangedNotification($email, $username) {
         try { return $this->sendMail($email, t('Palavra-passe alterada — Finora'), $this->tplPasswordChanged($username)); }
         catch (Exception $e) { error_log($e->getMessage()); return false; }
@@ -428,6 +435,34 @@ HTML;
         </td></tr>
 HTML;
         return $this->base($this->L('A tua palavra-passe da Finora foi alterada'), $body);
+    }
+
+    private function tplEmailChangeNotice(string $username, string $newEmail, bool $done): string {
+        $h = $done ? $this->header('O email da tua conta mudou', 'Este endereço deixou de servir para entrar')
+                   : $this->header('Pedido para mudar o email', 'A mudança ainda não foi feita');
+        $text = $done ? $this->L('O email da tua conta Finora passou a ser {email}. É com ele que entras a partir de agora, com a mesma palavra-passe.', ['email' => $newEmail])
+                      : $this->L('Alguém com a palavra-passe da tua conta pediu para mudar o email para {email}. Só muda quando o link enviado para lá for aberto, durante a próxima hora.', ['email' => $newEmail]);
+        $warn = $done ? $this->L('Entra já com o email novo e a tua palavra-passe, e muda a palavra-passe nas Definições. Isso termina a sessão em todos os outros dispositivos.')
+                      : $this->L('Muda já a palavra-passe da Finora. Isso cancela este pedido e termina a sessão em todos os outros dispositivos.');
+        $url  = $this->baseUrl . '/pages/settings.php';
+        $body = $h . <<<HTML
+        <tr><td style="padding:40px 32px 32px">
+          <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username)}</p>
+          <p style="margin:0 0 24px;font-size:15px;color:#5f6982;line-height:1.7">{$text}</p>
+
+          <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdf2f2;border:1px solid #fca5a5;border-radius:10px;margin-bottom:28px"><tr><td style="padding:14px 18px">
+            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('Não foste tu?')}</div>
+            <div style="font-size:13px;color:#b91c1c">{$warn}</div>
+          </td></tr></table>
+
+          <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px"><tr><td align="center">
+            <a href="{$url}" style="display:inline-block;background:#14213d;color:#f3e7c8;text-decoration:none;font-size:15px;font-weight:600;padding:13px 36px;border-radius:10px">{$this->L('Abrir as Definições')}</a>
+          </td></tr></table>
+
+          <p style="margin:0;font-size:12px;color:#9ca3af;line-height:1.6">{$this->L('Este email é um aviso de segurança automático.')}</p>
+        </td></tr>
+HTML;
+        return $this->base($done ? $this->L('O email da tua conta Finora mudou') : $this->L('Pediram para mudar o email da tua conta Finora'), $body);
     }
 
     private function tplGoogleLink(string $username, ?string $googleEmail): string {

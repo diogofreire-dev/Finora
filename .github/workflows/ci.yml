@@ -113,8 +113,11 @@ jobs:
           sleep 1
           tests/smoke.sh http://127.0.0.1:8000/site demo@finora.test '${{ steps.seed.outputs.pass }}'
 
-      - name: Mudar a palavra-passe termina as outras sessões
+      - name: Sessões, conta Google e mudança de email
         run: php tests/session_test.php http://127.0.0.1:8000/site   # usa o servidor do passo anterior
+
+      - name: Transações e saldo dos cartões
+        run: php tests/transactions_test.php http://127.0.0.1:8000/site
 
       - name: Log do servidor PHP (se falhar)
         if: failure()

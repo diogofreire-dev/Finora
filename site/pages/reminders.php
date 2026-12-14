@@ -6,6 +6,7 @@ $uid = $_SESSION['user_id'] ?? null;
 require_once __DIR__ . '/../helpers/theme_helper.php';
 $currentTheme = getUserTheme($pdo, $uid);
 require_once __DIR__ . '/../helpers/reminder_dates.php';
+require_once __DIR__ . '/../helpers/transactions.php';   // tx_create(): a transação de um lembrete pago
 
 $categories = ['Compras','Alimentação','Transporte','Saúde','Entretenimento','Educação','Casa','Outros'];
 const NOTIFY_METHODS = ['email', 'site', 'both'];
@@ -59,10 +60,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($reminder) {
                 $transaction_id = null;
                 if ($create_transaction) {
-                    $stmt = $pdo->prepare("INSERT INTO transactions (user_id, card_id, amount, description, category, transaction_date) VALUES (:uid, :card_id, :amount, :desc, :category, :tdate)");
-                    $stmt->execute([':uid'=>$uid,':card_id'=>$reminder['card_id']?:null,':amount'=>$reminder['amount'],':desc'=>$reminder['name'],':category'=>$reminder['category']?:null,':tdate'=>$paid_date]);
-                    $transaction_id = $pdo->lastInsertId();
-                    if ($reminder['card_id']) { $stmt = $pdo->prepare("UPDATE cards SET balance = balance + :amount WHERE id = :card_id AND user_id = :uid"); $stmt->execute([':amount'=>$reminder['amount'],':card_id'=>$reminder['card_id'],':uid'=>$uid]); }
+                    // Sem verificar o limite do cartão: o pagamento já aconteceu
+                    $transaction_id = tx_create($pdo, (int) $uid, ['amount' => $reminder['amount'], 'description' => $reminder['name'], 'category' => $reminder['category'],
+                                                                   'transaction_date' => $paid_date, 'card_id' => $reminder['card_id']], false);
                 }
                 $stmt = $pdo->prepare("INSERT INTO reminder_history (reminder_id, transaction_id, paid_date, amount) VALUES (:rid, :tid, :pdate, :amount)");
                 $stmt->execute([':rid'=>$reminder_id,':tid'=>$transaction_id,':pdate'=>$paid_date,':amount'=>$reminder['amount']]);
@@ -80,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $pdo->commit(); $message = t('Pagamento registado com sucesso!'); $messageType = 'success';
             }
-        } catch (PDOException $e) { $pdo->rollBack(); $message = t('Erro ao registar pagamento.'); $messageType = 'danger'; }
+        } catch (PDOException | TxError $e) { $pdo->rollBack(); $message = t('Erro ao registar pagamento.'); $messageType = 'danger'; }
     } elseif ($action === 'edit') {
         $reminder_id = intval($_POST['reminder_id'] ?? 0);
         $f = reminder_fields($_POST, $categories);

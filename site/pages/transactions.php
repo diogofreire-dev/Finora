@@ -4,6 +4,7 @@ require_once __DIR__ . '/../helpers/auth.php';
 require_once __DIR__ . '/../../config/db.php';
 $uid = $_SESSION['user_id'] ?? null;
 require_once __DIR__ . '/../helpers/theme_helper.php';
+require_once __DIR__ . '/../helpers/transactions.php';   // regras e saldo dos cartões
 $currentTheme = getUserTheme($pdo, $uid);
 
 $message = '';
@@ -11,93 +12,16 @@ $messageType = 'info';
 
 // ── DELETE ──────────────────────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']) && $_POST['action'] === 'delete') {
-    $transactionId = intval($_POST['transaction_id'] ?? 0);
     try {
-        $pdo->beginTransaction();
-        $stmt = $pdo->prepare("SELECT amount, card_id FROM transactions WHERE id = :id AND user_id = :uid");
-        $stmt->execute([':id' => $transactionId, ':uid' => $uid]);
-        $transaction = $stmt->fetch();
-        if ($transaction) {
-            if ($transaction['card_id']) {
-                // Nunca abaixo de zero: a compra pode já ter sido paga com "Pagar extrato"
-                $stmt = $pdo->prepare("UPDATE cards SET balance = GREATEST(balance - :amount, 0) WHERE id = :card_id AND user_id = :uid");
-                $stmt->execute([':amount' => $transaction['amount'], ':card_id' => $transaction['card_id'], ':uid' => $uid]);
-            }
-            $stmt = $pdo->prepare("DELETE FROM transactions WHERE id = :id AND user_id = :uid");
-            $stmt->execute([':id' => $transactionId, ':uid' => $uid]);
-            $pdo->commit();
-            $message = t('Transação removida com sucesso!');
-            $messageType = 'success';
-        } else {
-            $pdo->rollBack();
-            $message = t('Transação não encontrada.');
-            $messageType = 'danger';
-        }
-    } catch (PDOException $e) {
-        $pdo->rollBack();
-        $message = t('Erro ao remover transação.');
-        $messageType = 'danger';
-    }
-}
-
-// ── IMPORT FROM INVOICE (fatura → transação) ────────────────────────────────
-// Quando uma fatura é confirmada/importada, ela chega aqui via POST action=import_invoice
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']) && $_POST['action'] === 'import_invoice') {
-    $invoice_id  = intval($_POST['invoice_id'] ?? 0);
-    $card_id_imp = owned_card_id($pdo, (int) $uid, $_POST['card_id'] ?? null);
-    try {
-        $pdo->beginTransaction();
-        // Buscar linhas da fatura que ainda não foram importadas
-        $stmt = $pdo->prepare("
-            SELECT il.* FROM invoice_lines il
-            INNER JOIN invoices i ON i.id = il.invoice_id
-            WHERE il.invoice_id = :iid AND i.user_id = :uid AND il.imported = 0
-        ");
-        $stmt->execute([':iid' => $invoice_id, ':uid' => $uid]);
-        $lines = $stmt->fetchAll();
-
-        $imported = 0;
-        foreach ($lines as $line) {
-            $stmtT = $pdo->prepare("
-                INSERT INTO transactions (user_id, card_id, amount, description, category, transaction_date, source, source_id)
-                VALUES (:uid, :cid, :amount, :desc, :category, :tdate, 'invoice', :source_id)
-            ");
-            $stmtT->execute([
-                ':uid'       => $uid,
-                ':cid'       => $card_id_imp,
-                ':amount'    => $line['amount'],
-                ':desc'      => $line['description'],
-                ':category'  => $line['category'] ?? null,
-                ':tdate'     => $line['transaction_date'] ?? date('Y-m-d'),
-                ':source_id' => $line['id'],
-            ]);
-            $newTxId = $pdo->lastInsertId();
-
-            // Actualizar saldo do cartão
-            if ($card_id_imp) {
-                $stmtC = $pdo->prepare("UPDATE cards SET balance = balance + :amount WHERE id = :cid AND user_id = :uid");
-                $stmtC->execute([':amount' => $line['amount'], ':cid' => $card_id_imp, ':uid' => $uid]);
-            }
-
-            // Marcar linha como importada e guardar referência à transação
-            $stmtU = $pdo->prepare("UPDATE invoice_lines SET imported = 1, transaction_id = :tid WHERE id = :id");
-            $stmtU->execute([':tid' => $newTxId, ':id' => $line['id']]);
-            $imported++;
-        }
-
-        // Marcar fatura como importada
-        if ($imported > 0) {
-            $stmtI = $pdo->prepare("UPDATE invoices SET imported = 1, imported_at = NOW() WHERE id = :iid AND user_id = :uid");
-            $stmtI->execute([':iid' => $invoice_id, ':uid' => $uid]);
-        }
-
-        $pdo->commit();
-        $message     = t('{n} linha(s) importada(s) da fatura com sucesso!', ['n' => $imported]);
+        tx_delete($pdo, (int) $uid, (int) ($_POST['transaction_id'] ?? 0));
+        $message = t('Transação removida com sucesso!');
         $messageType = 'success';
+    } catch (TxError $e) {
+        $message = $e->getMessage();
+        $messageType = 'danger';
     } catch (PDOException $e) {
-        $pdo->rollBack();
-        error_log('[transactions] Erro ao importar fatura: ' . $e->getMessage());
-        $message     = t('Erro ao importar fatura. Tenta novamente.');
+        error_log('[transactions] ' . $e->getMessage());
+        $message = t('Erro ao remover transação.');
         $messageType = 'danger';
     }
 }

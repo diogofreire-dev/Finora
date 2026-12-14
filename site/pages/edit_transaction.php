@@ -4,6 +4,7 @@ require_once __DIR__ . '/../helpers/auth.php';
 require_once __DIR__ . '/../../config/db.php';
 $uid = $_SESSION['user_id'] ?? null;
 require_once __DIR__ . '/../helpers/theme_helper.php';
+require_once __DIR__ . '/../helpers/transactions.php';   // regras e saldo dos cartões
 $currentTheme = getUserTheme($pdo, $uid);
 
 $errors = [];
@@ -37,55 +38,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $category         = trim($_POST['category'] ?? '');
     $card_id          = owned_card_id($pdo, (int) $uid, $_POST['card_id'] ?? null);
     $transaction_date = trim($_POST['transaction_date'] ?? '');
-    $old_amount       = $transaction['amount'];
-    $old_card_id      = $transaction['card_id'];
 
-    if ($amount <= 0)               { $errors[] = t('O valor deve ser maior que zero.'); }
-    if (strlen($description) < 3)   { $errors[] = t('A descrição deve ter pelo menos 3 caracteres.'); }
-    if (empty($transaction_date)) {
-        $errors[] = t('A data da transação é obrigatória.');
-    } else {
-        $date = DateTime::createFromFormat('Y-m-d', $transaction_date);
-        if (!$date || $date->format('Y-m-d') !== $transaction_date) { $errors[] = t('Data inválida.'); }
-        elseif ($date > new DateTime()) { $errors[] = t('A data da transação não pode ser no futuro.'); }
-    }
-
-    if ($card_id && ($card_id != $old_card_id || $amount != $old_amount)) {
-        $stmt = $pdo->prepare("SELECT limit_amount, balance FROM cards WHERE id = :id AND user_id = :uid");
-        $stmt->execute([':id' => $card_id, ':uid' => $uid]);
-        $card = $stmt->fetch();
-        if ($card && $card['limit_amount'] > 0) {
-            $cur = $card['balance'];
-            if ($card_id == $old_card_id) { $cur -= $old_amount; }
-            if (($cur + $amount) > $card['limit_amount']) { $errors[] = t('Esta transação excede o limite disponível do cartão.'); }
-        }
-    }
-
-    if (empty($errors)) {
+    [$tx, $errors] = tx_validate($_POST, $transaction);
+    if (!$errors) {
         try {
-            $pdo->beginTransaction();
-            $stmt = $pdo->prepare("UPDATE transactions SET amount=:amt,description=:desc,category=:cat,card_id=:cid,transaction_date=:tdate WHERE id=:id AND user_id=:uid");
-            $stmt->execute([':amt'=>$amount,':desc'=>$description,':cat'=>$category?:null,':cid'=>$card_id,':tdate'=>$transaction_date,':id'=>$transaction_id,':uid'=>$uid]);
-            // O saldo nunca fica negativo (a compra pode já ter sido paga com "Pagar extrato").
-            // Mesmo cartão: aplica só a diferença, senão tirar o valor antigo e voltar a somar dava outro resultado.
-            if ($old_card_id && (int) $old_card_id === (int) $card_id) {
-                $stmt = $pdo->prepare("UPDATE cards SET balance = GREATEST(balance + :d, 0) WHERE id = :cid AND user_id = :uid");
-                $stmt->execute([':d'=>$amount - $old_amount,':cid'=>$card_id,':uid'=>$uid]);
-            } else {
-                if ($old_card_id) {
-                    $stmt = $pdo->prepare("UPDATE cards SET balance = GREATEST(balance - :amt, 0) WHERE id = :cid AND user_id = :uid");
-                    $stmt->execute([':amt'=>$old_amount,':cid'=>$old_card_id,':uid'=>$uid]);
-                }
-                if ($card_id) {
-                    $stmt = $pdo->prepare("UPDATE cards SET balance = balance + :amt WHERE id = :cid AND user_id = :uid");
-                    $stmt->execute([':amt'=>$amount,':cid'=>$card_id,':uid'=>$uid]);
-                }
-            }
-            $pdo->commit();
+            tx_update($pdo, (int) $uid, $transaction_id, $tx + ['card_id' => $card_id]);
             header('Location: transactions.php?success=transaction_updated');
             exit;
+        } catch (TxError $e) {
+            $errors[] = $e->getMessage();
         } catch (PDOException $e) {
-            $pdo->rollBack();
+            error_log('[edit_transaction] ' . $e->getMessage());
             $errors[] = t('Erro ao atualizar transação. Tenta novamente.');
         }
     }

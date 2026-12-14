@@ -4,6 +4,7 @@ require_once __DIR__ . '/../helpers/auth.php';
 require_once __DIR__ . '/../../config/db.php';
 $uid = $_SESSION['user_id'] ?? null;
 require_once __DIR__ . '/../helpers/theme_helper.php';
+require_once __DIR__ . '/../helpers/transactions.php';   // regras e saldo dos cartões
 $currentTheme = getUserTheme($pdo, $uid);
 
 $errors = [];
@@ -36,39 +37,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $card_id          = owned_card_id($pdo, (int) $uid, $_POST['card_id'] ?? null);
     $transaction_date = trim($_POST['transaction_date'] ?? '');
 
-    if ($amount <= 0)               { $errors[] = t('O valor deve ser maior que zero.'); }
-    if (strlen($description) < 3)   { $errors[] = t('A descrição deve ter pelo menos 3 caracteres.'); }
-    if (empty($transaction_date)) {
-        $errors[] = t('A data da transação é obrigatória.');
-    } else {
-        $date = DateTime::createFromFormat('Y-m-d', $transaction_date);
-        if (!$date || $date->format('Y-m-d') !== $transaction_date) { $errors[] = t('Data inválida.'); }
-        elseif ($date > new DateTime()) { $errors[] = t('A data da transação não pode ser no futuro.'); }
-    }
-
-    if ($card_id) {
-        $stmt = $pdo->prepare("SELECT limit_amount, balance FROM cards WHERE id = :id AND user_id = :uid");
-        $stmt->execute([':id' => $card_id, ':uid' => $uid]);
-        $card = $stmt->fetch();
-        if ($card && $card['limit_amount'] > 0 && ($card['balance'] + $amount) > $card['limit_amount']) {
-            $errors[] = t('Esta transação excede o limite disponível do cartão.');
-        }
-    }
-
-    if (empty($errors)) {
+    [$tx, $errors] = tx_validate($_POST);
+    if (!$errors) {
         try {
-            $pdo->beginTransaction();
-            $stmt = $pdo->prepare("INSERT INTO transactions (user_id, card_id, amount, description, category, transaction_date, created_at) VALUES (:uid,:cid,:amt,:desc,:cat,:tdate,NOW())");
-            $stmt->execute([':uid'=>$uid,':cid'=>$card_id,':amt'=>$amount,':desc'=>$description,':cat'=>$category?:null,':tdate'=>$transaction_date]);
-            if ($card_id) {
-                $stmt = $pdo->prepare("UPDATE cards SET balance = balance + :amt WHERE id = :cid AND user_id = :uid");
-                $stmt->execute([':amt'=>$amount,':cid'=>$card_id,':uid'=>$uid]);
-            }
-            $pdo->commit();
+            tx_create($pdo, (int) $uid, $tx + ['card_id' => $card_id]);
             header('Location: transactions.php?success=transaction_added');
             exit;
+        } catch (TxError $e) {
+            $errors[] = $e->getMessage();
         } catch (PDOException $e) {
-            $pdo->rollBack();
+            error_log('[create_transaction] ' . $e->getMessage());
             $errors[] = t('Erro ao criar transação. Tenta novamente.');
         }
     }
