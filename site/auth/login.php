@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../helpers/paths.php';
 require_once __DIR__ . '/../helpers/csrf.php';
 require_once __DIR__ . '/../helpers/throttle.php';
+require_once __DIR__ . '/../helpers/session.php';
 require_once __DIR__ . '/../helpers/auth_layout.php';
 
 // Quem já tem sessão vai direto para o painel. Antes a sessão era destruída num simples GET,
@@ -73,9 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header('Location: verify.php');
                 exit;
             }
-            session_regenerate_id(true);
-            $_SESSION['user_id']  = $user['id'];
-            $_SESSION['username'] = $user['username'];
+            session_login($pdo, (int) $user['id']);
             // Voltar à página pedida antes do login, só se for um caminho interno
             header('Location: ' . (safe_next($_GET['next'] ?? null) ?? '../dashboard.php'));
             exit;

@@ -170,10 +170,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $pdo->prepare("UPDATE users SET password_hash = :h, last_password_change = NOW() WHERE id = :uid")
                     ->execute([':h' => password_hash($newPassword, PASSWORD_DEFAULT), ':uid' => $uid]);
-                // Novo ID de sessão: um ID antigo que alguém tenha copiado deixa de servir
-                session_regenerate_id(true);
+                // As outras sessões da conta terminam (a marca delas é a da palavra-passe antiga); esta continua,
+                // com um ID novo: um ID antigo que alguém tenha copiado deixa de servir
+                session_login($pdo, (int) $uid);
                 try { (new EmailService())->sendPasswordChangedNotification($user['email'], $user['username']); } catch (Exception $e) {}
-                $flash = ['success', t('Palavra-passe alterada. Enviámos um aviso para o teu email.')];
+                $flash = ['success', t('Palavra-passe alterada. Terminámos a sessão nos outros dispositivos e enviámos um aviso para o teu email.')];
             }
         }
 

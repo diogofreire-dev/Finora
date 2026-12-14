@@ -57,7 +57,7 @@ A aplicação passou por uma auditoria baseada no OWASP Top 10. As correções e
 - **Acesso a dados de outros (IDOR):** cada consulta é limitada ao utilizador da sessão, e os ids que vêm do browser são validados contra as listas do próprio utilizador.
 - **Força bruta:** limite de tentativas no login, no registo, na recuperação de palavra-passe e na verificação de email. Os IPs são guardados só como hash.
 - **Palavras-passe e tokens:** `password_hash`; os tokens de recuperação e de verificação são guardados como hash e expiram.
-- **Sessões:** cookie `HttpOnly` e `SameSite`, novo ID de sessão no login, e as sessões de contas apagadas são terminadas.
+- **Sessões:** cookie `HttpOnly` e `SameSite`, novo ID de sessão no login, e as sessões de contas apagadas são terminadas. Mudar ou recuperar a palavra-passe termina todas as outras sessões da conta.
 - **Reautenticação:** as ações irreversíveis, como apagar a conta, pedem a palavra-passe outra vez.
 - **Segredos:** nenhuma chave no código. Ficam em `config/*.php`, que está fora do git, com ficheiros `.example.php` como modelo.
 - **APIs externas:** são chamadas só a partir do servidor (a chave da IA nunca chega ao browser), com verificação de certificado TLS.

@@ -446,7 +446,8 @@ chega mesmo com o servidor desligado.
 3. O `heartbeat.sh` não envia a saída dos trabalhos (pode ter nomes de utilizadores), só o código de saída.
 
 **Site em baixo ([UptimeRobot](https://uptimerobot.com), grátis).** Um monitor HTTP(S) para
-`https://finora.diogofreire.is-a.dev/site/index.php`, de 5 em 5 minutos, com aviso por email.
+`https://finora.diogofreire.is-a.dev/site/auth/login.php`, de 5 em 5 minutos, com aviso por email. É a página de login
+e não a inicial porque usa a base de dados: se ela falhar, responde com erro 500 e o aviso também chega.
 
 ---
 

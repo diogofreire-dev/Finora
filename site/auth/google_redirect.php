@@ -9,6 +9,13 @@ if (isset($_GET['link']) && !empty($_SESSION['user_id'])) {
     // A conta de demonstração é partilhada: ligá-la a um Google dava a alguém uma entrada só sua
     require_once __DIR__ . '/../../config/db.php';
     require_once __DIR__ . '/../helpers/demo.php';
+    // Esta página não passa pelo auth.php: confirmar aqui que a sessão ainda vale (a palavra-passe não mudou)
+    require_once __DIR__ . '/../helpers/session.php';
+    if (!session_is_valid($pdo)) {
+        session_expire();
+        header('Location: login.php');
+        exit;
+    }
     if (demo_user_id($pdo) === (int) $_SESSION['user_id']) {
         $_SESSION['demo_notice'] = 1;
         header('Location: ../pages/settings.php');

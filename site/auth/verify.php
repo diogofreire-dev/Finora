@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../config/EmailService.php';
 require_once __DIR__ . '/../helpers/csrf.php';
 require_once __DIR__ . '/../helpers/auth_layout.php';
+require_once __DIR__ . '/../helpers/session.php';
 
 if (isset($_SESSION['user_id'])) { header('Location: ../dashboard.php'); exit; }
 
@@ -67,10 +68,8 @@ if ($isPost && !isset($_POST['resend'])) {
             try { (new EmailService())->sendWelcomeEmail($user['email'], $user['username']); } catch (Exception $e) {}
             $username = $user['username'];
             $status = 'success';
-            session_regenerate_id(true);
             unset($_SESSION['pending_verification_email']);
-            $_SESSION['user_id']  = $user['id'];
-            $_SESSION['username'] = $user['username'];
+            session_login($pdo, (int) $user['id']);
         } else {
             $remaining = VERIFY_MAX_ATTEMPTS - ($user['verification_attempts'] + 1);
             if ($remaining <= 0) {
