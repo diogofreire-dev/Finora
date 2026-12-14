@@ -5,6 +5,7 @@ A visão geral do projeto está no [README principal](../README.md).
 
 | Documento | Do que trata |
 |---|---|
+| [API.md](API.md) | A API da app para telemóvel: login com PKCE, endereços com exemplos, erros e segurança |
 | [DEPLOY_AZURE.md](DEPLOY_AZURE.md) | Pôr a Finora online numa máquina Linux no Azure: Apache, HTTPS, firewall, base de dados, cron, backups e atualizações |
 | [EMAIL_SYSTEM.md](EMAIL_SYSTEM.md) | Os emails que a Finora envia, a configuração da Brevo e como diagnosticar envios |
 | [LEMBRETES_E_NOTIFICACOES.md](LEMBRETES_E_NOTIFICACOES.md) | Lembretes de pagamento por email (cron) e as notificações do sino |

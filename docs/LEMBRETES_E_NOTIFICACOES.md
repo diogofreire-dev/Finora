@@ -28,7 +28,12 @@ Até novembro de 2026 o cron também criava avisos do tipo `payment_reminder`, u
 pagamento aparecia repetido no sino.
 
 O script só corre pela linha de comandos, nunca por um pedido web. Registo: `/var/log/finora/cron.log`
-no servidor. Para testar no computador:
+no servidor, só com o número de cada lembrete, sem nomes nem emails.
+
+No fim, o mesmo trabalho apaga os dados que já passaram do prazo da política de privacidade
+(`site/helpers/retention.php`).
+
+Para testar no computador (envia emails verdadeiros, se houver lembretes a avisar):
 
 ```bash
 php cron/send_reminders.php

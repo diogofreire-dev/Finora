@@ -23,6 +23,7 @@ const API_TOKEN_IDLE     = 30;    // dias sem uso
 const API_TOKEN_DAYS     = 90;    // dias no máximo
 const API_MAX_DEVICES    = 10;    // por conta; ao ligar mais um, sai o que está parado há mais tempo
 const API_RATE_PER_MIN   = 120;   // pedidos por minuto, por token
+const API_KEY_DAYS       = 30;    // dias em que uma compra repetida é reconhecida (a app pode estar dias sem rede)
 
 function b64url(string $bytes): string {
     return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');

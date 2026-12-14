@@ -6,6 +6,9 @@
  * (método "Notificação" ou "Ambos") é criado pelo helpers/notifications.php, uma vez por pagamento:
  * antes este script também o criava, todos os dias, e o mesmo pagamento aparecia repetido no sino.
  *
+ * No fim apaga os dados que já passaram do prazo da política de privacidade (helpers/retention.php).
+ * O registo não tem nomes nem emails, só o número do lembrete: este ficheiro não é apagado com a conta.
+ *
  * Para testar no computador:  php cron/send_reminders.php
  */
 
@@ -97,10 +100,10 @@ try {
             try {
                 $enviado = $emailService->sendPaymentReminder($reminder['email'], $reminder['username'], $reminderData);
                 if ($enviado) {
-                    writeLog("Email enviado para {$reminder['username']} - {$reminder['name']} (vence em {$daysUntil} dias)");
+                    writeLog("Email enviado: lembrete {$reminder['id']} (vence em {$daysUntil} dias)");
                 }
             } catch (Exception $e) {
-                writeLog("Erro ao enviar email para {$reminder['username']}: " . $e->getMessage());
+                writeLog("Erro ao enviar o email do lembrete {$reminder['id']}: " . $e->getMessage());
             }
 
             if ($enviado) {
@@ -115,7 +118,7 @@ try {
                 $remindersEnviados++;
             } else {
                 $erros++;
-                writeLog("ERRO ao enviar o email para {$reminder['username']} - {$reminder['name']}");
+                writeLog("ERRO: o email do lembrete {$reminder['id']} não foi enviado");
             }
         } catch (Exception $e) {
             $erros++;
@@ -123,9 +126,16 @@ try {
         }
     }
     
-    // ===== PASSO 3: Enviar alertas de orçamento (FASE 2) =====
-    // Este código será adicionado na próxima fase
-    
+    // ===== PASSO 3: Apagar o que já passou do prazo =====
+    try {
+        require_once ROOT_PATH . '/site/helpers/retention.php';
+        $apagados = array_filter(purge_expired($pdo));
+        writeLog('Dados fora do prazo apagados: ' . ($apagados ? json_encode($apagados) : 'nenhum'));
+    } catch (Throwable $e) {
+        $erros++;
+        writeLog('ERRO ao apagar dados fora do prazo: ' . $e->getMessage());
+    }
+
     writeLog("=== CRON JOB FINALIZADO ===");
     writeLog("Lembretes enviados: {$remindersEnviados}");
     writeLog("Erros: {$erros}");

@@ -120,7 +120,8 @@ $partners = [
       <li><b><?= te('O que registas:') ?></b> <?= te('cartões (nome e limite — nunca o número do cartão) e pagamentos de extrato, transações, orçamentos, lembretes, poupanças, metas, investimentos e a lista de títulos que segues.') ?></li>
       <li><b><?= te('Plano:') ?></b> <?= te('se subscreveres o Finora Pro, o estado da subscrição, até quando está paga e os identificadores do Stripe (cliente e subscrição). Os dados do cartão ficam só no Stripe.') ?></li>
       <li><b><?= te('Preferências:') ?></b> <?= te('tema, notificações e as notificações geradas para ti.') ?></li>
-      <li><b><?= te('Segurança:') ?></b> <?= te('tentativas de entrada falhadas e pedidos ao Assistente (só a hora, para limitar abusos). Os endereços IP usados para travar ataques são guardados como hash e apagados ao fim de 1 dia. Se ligares a app no telemóvel: o nome do aparelho, quando foi ligado e quando foi usado pela última vez.') ?></li>
+      <li><b><?= te('Segurança:') ?></b> <?= te('tentativas de entrada falhadas e pedidos ao Assistente (só a hora, para limitar abusos). Os endereços IP usados para travar ataques são guardados como hash e apagados ao fim de 1 dia. Se ligares a app no telemóvel: o nome do aparelho, quando foi ligado e quando foi usado pela última vez. Cada compra registada pela app leva um identificador, para não ficar repetida se a ligação falhar.') ?></li>
+      <li><b><?= te('Registos do servidor:') ?></b> <?= te('o endereço IP, a página pedida (incluindo o que pesquisas nas transações), o browser e a hora de cada pedido, para encontrar erros e ataques.') ?></li>
     </ul>
     <p><?= te('A câmara do Ler fatura funciona só no teu browser: a imagem nunca é enviada, apenas o texto do QR lido.') ?></p>
   </section>
@@ -156,8 +157,11 @@ $partners = [
       <li><?= te('Cópias de segurança da base de dados, para recuperar de uma avaria: 14 dias. Uma delas é guardada cifrada noutra região do mesmo fornecedor de alojamento, e só nós temos a chave para a abrir. Uma conta apagada desaparece também das cópias ao fim desse prazo, e as cópias não são usadas para mais nada.') ?></li>
       <li><?= te('Telemóveis ligados: até os desligares, ou 30 dias sem uso (90 dias no máximo).') ?></li>
       <li><?= te('Notificações já lidas: 6 meses.') ?></li>
-      <li><?= te('Registos de segurança (tentativas por IP): 1 dia.') ?></li>
+      <li><?= te('Registos de segurança (tentativas por IP e hora dos pedidos ao Assistente): 1 dia.') ?></li>
+      <li><?= te('Identificadores das compras registadas pela app: 30 dias.') ?></li>
+      <li><?= te('Registos do servidor: 15 dias.') ?></li>
     </ul>
+    <p><?= te('A limpeza corre uma vez por dia, por isso alguns destes dados podem ficar até mais um dia.') ?></p>
   </section>
 
   <section id="cookies">
@@ -172,6 +176,7 @@ $partners = [
   <section id="seguranca">
     <h2><?= te('Como protegemos os dados') ?></h2>
     <p><?= te('Palavras-passe com hash, proteção contra pedidos forjados (CSRF), limite de tentativas no login, cada conta só acede aos seus próprios dados e emails de aviso quando algo importante muda na conta.') ?></p>
+    <p><?= te('A app para telemóvel nunca vê a tua palavra-passe: entras no browser e autorizas o aparelho. Podes desligá-lo a qualquer momento nas Definições, em Dispositivos ligados.') ?></p>
   </section>
 
   <section id="direitos">
