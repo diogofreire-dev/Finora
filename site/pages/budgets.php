@@ -4,6 +4,7 @@ require_once __DIR__ . '/../helpers/auth.php';
 require_once __DIR__ . '/../../config/db.php';
 $uid = $_SESSION['user_id'] ?? null;
 require_once __DIR__ . '/../helpers/theme_helper.php';
+require_once __DIR__ . '/../helpers/account_data.php';   // gasto e estado de cada orçamento, iguais aos da app
 $currentTheme = getUserTheme($pdo, $uid);
 
 $message = ''; $messageType = 'info';
@@ -42,9 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
     }
 }
 
-$stmt = $pdo->prepare("SELECT b.*, c.name as card_name, COALESCE(SUM(CASE WHEN b.period='monthly' AND t.transaction_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01') AND t.transaction_date<=LAST_DAY(CURDATE()) THEN t.amount WHEN b.period='weekly' AND t.transaction_date>=DATE_SUB(CURDATE(),INTERVAL WEEKDAY(CURDATE()) DAY) AND t.transaction_date<=CURDATE() THEN t.amount WHEN b.period='yearly' AND YEAR(t.transaction_date)=YEAR(CURDATE()) THEN t.amount ELSE 0 END),0) as current_spent FROM budgets b LEFT JOIN cards c ON c.id=b.card_id LEFT JOIN transactions t ON t.user_id=b.user_id AND (b.category IS NULL OR t.category=b.category) AND (b.card_id IS NULL OR t.card_id=b.card_id) WHERE b.user_id=:uid GROUP BY b.id ORDER BY b.active DESC, b.created_at DESC");
-$stmt->execute([':uid'=>$uid]);
-$budgets = $stmt->fetchAll();
+$budgets = budgets_with_spent($pdo, (int) $uid);
 
 $categories = ['Compras','Alimentação','Transporte','Saúde','Entretenimento','Educação','Casa','Outros'];
 $stmt = $pdo->prepare("SELECT id, name FROM cards WHERE user_id=:uid ORDER BY name");
@@ -52,34 +51,16 @@ $stmt->execute([':uid'=>$uid]);
 $cards = $stmt->fetchAll();
 
 $periodLabels = ['monthly' => t('Mensal'), 'weekly' => t('Semanal'), 'yearly' => t('Anual')];
-// ── Ritmo: quanto do período já passou e quantos dias faltam ───────────────
-function period_progress(string $period): array {
-    $now = time();
-    switch ($period) {
-        case 'weekly':
-            $day = (int) date('N', $now);                       // 1 (segunda) … 7 (domingo)
-            return ['done' => $day / 7, 'left' => 7 - $day + 1, 'unit' => t('até domingo')];
-        case 'yearly':
-            $days = (int) date('L', $now) ? 366 : 365;
-            $day  = (int) date('z', $now) + 1;
-            return ['done' => $day / $days, 'left' => $days - $day + 1, 'unit' => t('até ao fim do ano')];
-        default:
-            $days = (int) date('t', $now);
-            $day  = (int) date('j', $now);
-            return ['done' => $day / $days, 'left' => $days - $day + 1, 'unit' => t('até ao fim do mês')];
-    }
-}
+$periodEnd = ['monthly' => t('até ao fim do mês'), 'weekly' => t('até domingo'), 'yearly' => t('até ao fim do ano')];
 
 $activeB   = array_values(array_filter($budgets, fn($b) => $b['active']));
 $inactiveB = array_values(array_filter($budgets, fn($b) => !$b['active']));
 
 $counts = ['ok' => 0, 'warn' => 0, 'over' => 0];
+$todayYmd = db_today($pdo);
 foreach ($activeB as &$b) {
-    $b['pct']   = $b['amount'] > 0 ? $b['current_spent'] / $b['amount'] * 100 : 0;
-    $b['left']  = $b['amount'] - $b['current_spent'];
-    $b['pace']  = period_progress($b['period']);
-    $b['ahead'] = $b['pct'] > $b['pace']['done'] * 100 + 5;    // a gastar mais depressa do que o tempo passa
-    $b['state'] = $b['left'] < 0 ? 'over' : (($b['pct'] >= 80 || $b['ahead']) ? 'warn' : 'ok');
+    $b = budget_status($b, $todayYmd);
+    $b['pace'] = $b['elapsed'] + ['unit' => $periodEnd[$b['period']] ?? $periodEnd['monthly']];
     $counts[$b['state']]++;
 }
 unset($b);

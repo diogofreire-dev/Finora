@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/helpers/budget_alert_helper.php';
 require_once __DIR__ . '/helpers/banks.php';
 require_once __DIR__ . '/helpers/format.php';
+require_once __DIR__ . '/helpers/account_data.php';   // os mesmos números da app
 $uid = $_SESSION['user_id'] ?? null;
 require_once __DIR__ . '/helpers/theme_helper.php';
 $currentTheme = getUserTheme($pdo, $uid);
@@ -22,14 +23,11 @@ if ($notifPrefs['_on'] && $notifPrefs['budget_email']) {
     if ($user) { checkAndSendBudgetAlerts($pdo, $uid, $user['email'], $user['username']); }
 }
 
-$stmt = $pdo->prepare("SELECT COALESCE(category,'Sem Categoria') as category, SUM(amount) as total, COUNT(*) as count FROM transactions WHERE user_id=:uid AND transaction_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01') GROUP BY category ORDER BY total DESC");
-$stmt->execute([':uid'=>$uid]); $categoryData = $stmt->fetchAll();
-
-$stmt = $pdo->prepare("SELECT t.*, c.name AS card_name FROM transactions t LEFT JOIN cards c ON c.id=t.card_id WHERE t.user_id=:uid ORDER BY t.transaction_date DESC, t.created_at DESC LIMIT 6");
-$stmt->execute([':uid'=>$uid]); $recent = $stmt->fetchAll();
-
-$stmt = $pdo->prepare("SELECT c.id,c.name,c.color,c.bank,c.limit_amount,c.balance,c.active,c.created_at, COALESCE(SUM(t.amount),0) as total_spent,COUNT(t.id) as transaction_count FROM cards c LEFT JOIN transactions t ON t.card_id=c.id WHERE c.user_id=:uid GROUP BY c.id ORDER BY c.active DESC,c.created_at DESC");
-$stmt->execute([':uid'=>$uid]); $cards = $stmt->fetchAll();
+$uid          = (int) $uid;
+$todayYmd     = db_today($pdo);
+$categoryData = month_categories($pdo, $uid);
+$recent       = recent_transactions($pdo, $uid, 6);
+$cards        = cards_with_totals($pdo, $uid);
 
 $cardColors = [
     'purple'=>'linear-gradient(135deg,#667eea 0%,#764ba2 100%)',
@@ -42,8 +40,9 @@ $cardColors = [
     'indigo'=>'linear-gradient(135deg,#3F51B5 0%,#1A237E 100%)'
 ];
 
-$stmt = $pdo->prepare("SELECT b.*, COALESCE(SUM(CASE WHEN b.period='monthly' AND t.transaction_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01') AND t.transaction_date<=LAST_DAY(CURDATE()) THEN t.amount WHEN b.period='weekly' AND t.transaction_date>=DATE_SUB(CURDATE(),INTERVAL WEEKDAY(CURDATE()) DAY) AND t.transaction_date<=CURDATE() THEN t.amount WHEN b.period='yearly' AND YEAR(t.transaction_date)=YEAR(CURDATE()) THEN t.amount ELSE 0 END),0) as current_spent FROM budgets b LEFT JOIN transactions t ON t.user_id=b.user_id AND (b.category IS NULL OR t.category=b.category) AND (b.card_id IS NULL OR t.card_id=b.card_id) WHERE b.user_id=:uid AND b.active=1 GROUP BY b.id ORDER BY b.created_at DESC LIMIT 1");
-$stmt->execute([':uid'=>$uid]); $mainBudget=$stmt->fetch();
+$activeBudgets      = array_values(array_filter(budgets_with_spent($pdo, $uid), fn($b) => $b['active']));
+$activeBudgetsCount = count($activeBudgets);
+$mainBudget         = $activeBudgets[0] ?? null;
 
 $budgetPercentage = 0;
 if ($mainBudget && $mainBudget['amount'] > 0) {
@@ -53,37 +52,19 @@ if ($mainBudget && $mainBudget['amount'] > 0) {
 // Cores das categorias: helpers/categories.php (partilhado com as Transações)
 $catColor = 'category_color';
 
-$stmt = $pdo->prepare("SELECT r.*, c.name as card_name, CASE WHEN r.due_date<CURDATE() THEN 'overdue' WHEN r.due_date<=DATE_ADD(CURDATE(),INTERVAL 7 DAY) THEN 'upcoming' ELSE 'future' END as status, DATEDIFF(r.due_date,CURDATE()) as days_until FROM payment_reminders r LEFT JOIN cards c ON c.id=r.card_id WHERE r.user_id=:uid AND r.active=1 AND r.due_date<=DATE_ADD(CURDATE(),INTERVAL 7 DAY) ORDER BY r.due_date ASC LIMIT 5");
-$stmt->execute([':uid'=>$uid]); $upcomingReminders=$stmt->fetchAll();
+$upcomingReminders = array_slice(reminders_due_soon(reminders_with_status($pdo, $uid)), 0, 5);
 $hasOverdue = (bool) array_filter($upcomingReminders, fn($r) => $r['status'] === 'overdue');
 
-$stmt = $pdo->prepare("SELECT COUNT(*) FROM budgets WHERE user_id=:uid AND active=1");
-$stmt->execute([':uid'=>$uid]); $activeBudgetsCount=$stmt->fetchColumn();
-
 // ── Gasto acumulado por dia: este mês e o mês anterior (para o gráfico e a comparação) ──
-function dailyTotals(PDO $pdo, int $uid, string $from, string $to): array {
-    $s = $pdo->prepare("SELECT DAY(transaction_date) d, SUM(amount) t FROM transactions
-                        WHERE user_id = :uid AND transaction_date >= :f AND transaction_date < :t GROUP BY d");
-    $s->execute([':uid' => $uid, ':f' => $from, ':t' => $to]);
-    return array_column($s->fetchAll(), 't', 'd');
-}
-function cumulative(array $daily, int $days): array {
-    $out = []; $sum = 0;
-    for ($d = 1; $d <= $days; $d++) { $sum += (float) ($daily[$d] ?? 0); $out[$d] = $sum; }
-    return $out;
-}
-$today       = (int) date('j');
-$daysInMonth = (int) date('t');
-$thisStart   = date('Y-m-01');
-$prevStart   = date('Y-m-01', strtotime('first day of last month'));
-$prevDays    = (int) date('t', strtotime($prevStart));
-$thisCum     = cumulative(dailyTotals($pdo, $uid, $thisStart, date('Y-m-01', strtotime('first day of next month'))), $today);
-$prevCum     = cumulative(dailyTotals($pdo, $uid, $prevStart, $thisStart), $prevDays);
-
-$monthName    = month_name_pt((int) date('n'));
-$prevName     = month_name_pt((int) date('n', strtotime($prevStart)));
-$spentToDate  = $thisCum[$today] ?? 0;
-$prevToDate   = $prevCum[min($today, $prevDays)] ?? 0;   // mesmo ponto do mês anterior
+$progress     = month_progress($pdo, $uid, $todayYmd);
+$today        = $progress['day'];
+$daysInMonth  = $progress['days'];
+$thisCum      = $progress['current'];
+$prevCum      = $progress['previous'];
+$monthName    = month_name_pt((int) substr($progress['month'], 5));
+$prevName     = month_name_pt((int) substr($progress['previous_month'], 5));
+$spentToDate  = $progress['spent'];
+$prevToDate   = $progress['previous_to_date'];   // mesmo ponto do mês anterior
 $diffToDate   = $spentToDate - $prevToDate;
 
 // Gráfico SVG (sem bibliotecas): x = dia do mês, y = gasto acumulado

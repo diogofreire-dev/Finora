@@ -8,9 +8,10 @@
 //   - o que não é da conta responde 404, igual ao que não existe;
 //   - um erro tem sempre a forma {"error": {"code": "…", "message": "…"}}: o código é para a app, a mensagem
 //     (na língua da conta) para a pessoa.
-// Testes: tests/api_test.php
+// Testes: tests/api_test.php (entrada e tokens) e tests/api_read_test.php (leitura)
 
 ini_set('display_errors', '0');   // um aviso do PHP no meio partia o JSON e podia mostrar caminhos do servidor
+ini_set('serialize_precision', '-1');   // 82.6 sai como 82.6, e não 82.599999…, seja qual for o php.ini
 require_once __DIR__ . '/../helpers/i18n.php';
 
 const API_MAX_BODY = 16 * 1024;
@@ -21,7 +22,7 @@ function api_out(int $status, ?array $data = null, array $headers = []): never {
     foreach ($headers as $h) header($h);
     if ($data !== null) {
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION);
     }
     exit;
 }
@@ -40,6 +41,7 @@ require_once __DIR__ . '/../helpers/api_tokens.php';
 require_once __DIR__ . '/../helpers/throttle.php';
 require_once __DIR__ . '/../helpers/format.php';
 require_once __DIR__ . '/../helpers/plan.php';
+require_once __DIR__ . '/resources.php';
 
 // Corpo do pedido: um objeto JSON pequeno
 function api_body(): array {
@@ -68,7 +70,20 @@ function api_user(PDO $pdo): array {
 }
 
 // ── Endereços ────────────────────────────────────────────────────────────────
+// Leitura: confirma o token e devolve o que a função disser sobre a conta dele
+$read = fn(callable $fn) => ['GET' => function () use ($pdo, $fn): never {
+    $user = api_user($pdo);
+    api_out(200, $fn($pdo, (int) $user['user_id']));
+}];
+
 $routes = [
+    'overview'     => $read('api_overview'),
+    'transactions' => $read('api_transactions'),
+    'cards'        => $read(fn(PDO $pdo, int $uid) => api_cards($pdo, $uid, $BANKS)),
+    'budgets'      => $read('api_budgets'),
+    'reminders'    => $read('api_reminders'),
+    'savings'      => $read('api_savings'),
+    'categories'   => $read(fn() => api_categories()),
     'token' => [
         // Trocar o código da autorização por um token. Não há token ainda: o limite é por IP.
         'POST' => function () use ($pdo): never {
