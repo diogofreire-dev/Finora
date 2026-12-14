@@ -8,7 +8,7 @@
 //   - o que não é da conta responde 404, igual ao que não existe;
 //   - um erro tem sempre a forma {"error": {"code": "…", "message": "…"}}: o código é para a app, a mensagem
 //     (na língua da conta) para a pessoa.
-// Testes: tests/api_test.php (entrada e tokens) e tests/api_read_test.php (leitura)
+// Testes: tests/api_test.php (entrada e tokens), api_read_test.php (leitura) e api_write_test.php (transações)
 
 ini_set('display_errors', '0');   // um aviso do PHP no meio partia o JSON e podia mostrar caminhos do servidor
 ini_set('serialize_precision', '-1');   // 82.6 sai como 82.6, e não 82.599999…, seja qual for o php.ini
@@ -32,6 +32,7 @@ function api_error(int $status, string $code, string $message, array $headers = 
 }
 
 set_exception_handler(function (Throwable $e): void {
+    if ($e instanceof ApiRefusal) api_out($e->status, ['error' => ['code' => $e->reason, 'message' => $e->getMessage()] + $e->extra]);
     error_log('[api] ' . $e->getMessage() . ' em ' . basename($e->getFile()) . ':' . $e->getLine());
     api_error(500, 'server_error', t('Algo correu mal do nosso lado. Tenta outra vez.'));
 });
@@ -42,6 +43,7 @@ require_once __DIR__ . '/../helpers/throttle.php';
 require_once __DIR__ . '/../helpers/format.php';
 require_once __DIR__ . '/../helpers/plan.php';
 require_once __DIR__ . '/resources.php';
+require_once __DIR__ . '/write.php';
 
 // Corpo do pedido: um objeto JSON pequeno
 function api_body(): array {
@@ -78,7 +80,23 @@ $read = fn(callable $fn) => ['GET' => function () use ($pdo, $fn): never {
 
 $routes = [
     'overview'     => $read('api_overview'),
-    'transactions' => $read('api_transactions'),
+    'transactions' => $read('api_transactions') + [
+        'POST' => function () use ($pdo): never {
+            $uid = (int) api_user($pdo)['user_id'];
+            [$status, $tx] = api_transaction_create($pdo, $uid, $_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? null, api_body());
+            api_out($status, ['transaction' => api_transaction($tx)]);
+        },
+    ],
+    'transactions/{id}' => [
+        'PUT' => function (int $id) use ($pdo): never {
+            $uid = (int) api_user($pdo)['user_id'];
+            api_out(200, ['transaction' => api_transaction(api_transaction_update($pdo, $uid, $id, api_body()))]);
+        },
+        'DELETE' => function (int $id) use ($pdo): never {
+            api_transaction_delete($pdo, (int) api_user($pdo)['user_id'], $id);
+            api_out(204);
+        },
+    ],
     'cards'        => $read(fn(PDO $pdo, int $uid) => api_cards($pdo, $uid, $BANKS)),
     'budgets'      => $read('api_budgets'),
     'reminders'    => $read('api_reminders'),
@@ -135,8 +153,10 @@ function api_device_notice(PDO $pdo, int $uid, string $device): void {
 $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
 $at   = strrpos($path, '/api/v1/');
 $path = $at === false ? '' : trim(substr($path, $at + 8), '/');
+$id   = 0;
+if (preg_match('#^transactions/([1-9]\d{0,9})$#D', $path, $m)) { $path = 'transactions/{id}'; $id = (int) $m[1]; }
 $methods = $routes[$path] ?? null;
 if (!$methods) api_error(404, 'not_found', t('Esse endereço não existe.'));
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if (!isset($methods[$method])) api_error(405, 'method_not_allowed', t('Esse pedido não é permitido aqui.'), ['Allow: ' . implode(', ', array_keys($methods))]);
-$methods[$method]();
+$methods[$method]($id);
