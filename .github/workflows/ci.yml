@@ -113,6 +113,9 @@ jobs:
           sleep 1
           tests/smoke.sh http://127.0.0.1:8000/site demo@finora.test '${{ steps.seed.outputs.pass }}'
 
+      - name: Mudar a palavra-passe termina as outras sessões
+        run: php tests/session_test.php http://127.0.0.1:8000/site   # usa o servidor do passo anterior
+
       - name: Log do servidor PHP (se falhar)
         if: failure()
         run: cat /tmp/php-server.log

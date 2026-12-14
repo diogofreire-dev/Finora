@@ -5,6 +5,7 @@
 
 session_start();
 require_once __DIR__ . '/paths.php';
+require_once __DIR__ . '/session.php';
 
 if (empty($_SESSION['user_id'])) {
     // Volta para o login, lembrando a página pedida (o login valida o ?next=)
@@ -19,7 +20,7 @@ if (empty($_SESSION['user_id'])) {
 require_once __DIR__ . '/../../config/db.php';
 // Na mesma consulta vêm a moeda e a língua da conta (user_settings pode ainda não ter linha: LEFT JOIN)
 // e o estado da subscrição do Finora Pro (sem linha em subscriptions = plano grátis)
-$__userCheck = $pdo->prepare('SELECT u.email, s.currency, s.language, s.onboarded, p.status AS plan_status
+$__userCheck = $pdo->prepare('SELECT u.email, u.password_hash, s.currency, s.language, s.onboarded, p.status AS plan_status
                               FROM users u LEFT JOIN user_settings s ON s.user_id = u.id
                               LEFT JOIN subscriptions p ON p.user_id = u.id WHERE u.id = :id');
 $__userCheck->execute([':id' => (int) $_SESSION['user_id']]);
@@ -30,7 +31,13 @@ if (!$__userRow) {
     header('Location: ' . site_base_path() . '/auth/login.php');
     exit;
 }
-unset($__userCheck);
+// A palavra-passe mudou depois de esta sessão começar: a sessão termina (ver session.php)
+if (!session_matches((string) $__userRow['password_hash'])) {
+    session_expire();
+    header('Location: ' . site_base_path() . '/auth/login.php');
+    exit;
+}
+unset($__userCheck, $__userRow['password_hash']);
 
 // Todas as páginas autenticadas ficam protegidas contra CSRF
 require_once __DIR__ . '/csrf.php';

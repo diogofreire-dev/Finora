@@ -50,7 +50,7 @@ auth_page_start(t('Nova palavra-passe'));
         <div class="au-head au-head-center">
           <div class="au-status"><i class="bi bi-shield-lock" aria-hidden="true"></i></div>
           <h2><?= te('Escolhe uma palavra-passe nova') ?></h2>
-          <p><?= te('Depois disto, a antiga deixa de funcionar.') ?></p>
+          <p><?= te('Depois disto, a antiga deixa de funcionar e a sessão termina em todos os dispositivos.') ?></p>
         </div>
 
         <?= auth_alert('err', $errors) ?>

@@ -4,6 +4,7 @@ session_start();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../config/google_oauth.php';
 require_once __DIR__ . '/../helpers/i18n.php';
+require_once __DIR__ . '/../helpers/session.php';
 
 // As colunas google_id e avatar_path vêm de database/migration_users_profile.sql
 // (antes cada login com Google tentava fazer ALTER TABLE à base de dados).
@@ -125,6 +126,13 @@ $linkUid = (int) ($_SESSION['google_link_uid'] ?? 0);
 unset($_SESSION['google_link_uid']);
 
 if ($linkUid && $linkUid === (int) ($_SESSION['user_id'] ?? 0)) {
+    // A palavra-passe pode ter mudado enquanto a pessoa estava na página do Google. Uma sessão antiga
+    // não pode ligar uma conta Google: seria uma maneira de continuar a entrar na conta.
+    if (!session_is_valid($pdo)) {
+        session_expire();
+        header('Location: login.php');
+        exit;
+    }
     $stmt = $pdo->prepare('SELECT id FROM users WHERE google_id = :gid AND id != :uid LIMIT 1');
     $stmt->execute([':gid' => $googleId, ':uid' => $linkUid]);
     if ($stmt->fetch()) settingsFlash('danger', t('Esta conta Google já está ligada a outro utilizador.'));
@@ -158,9 +166,7 @@ if ($user) {
                 ->execute([':gid' => $googleId, ':id' => $user['id']]);
         }
     }
-    session_regenerate_id(true);
-    $_SESSION['user_id']  = $user['id'];
-    $_SESSION['username'] = $user['username'];
+    session_login($pdo, (int) $user['id']);
     header('Location: ../dashboard.php');
     exit;
 }
@@ -174,14 +180,12 @@ try {
             ':p'   => password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT),
             ':gid' => $googleId,
         ]);
-    $newId = $pdo->lastInsertId();
+    $newId = (int) $pdo->lastInsertId();
     try {
         // A conta nova fica na língua em que a pessoa estava a ver o site
         $pdo->prepare('INSERT INTO user_settings (user_id, language, onboarded) VALUES (:uid, :lang, 0)')->execute([':uid' => $newId, ':lang' => current_lang()]);
     } catch (PDOException $e) {}
-    session_regenerate_id(true);
-    $_SESSION['user_id']  = $newId;
-    $_SESSION['username'] = $displayName;
+    session_login($pdo, $newId);
     header('Location: ../dashboard.php');
     exit;
 } catch (PDOException $e) {

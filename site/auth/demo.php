@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../helpers/paths.php';
 require_once __DIR__ . '/../helpers/throttle.php';
 require_once __DIR__ . '/../helpers/demo.php';
+require_once __DIR__ . '/../helpers/session.php';
 
 const DEMO_IP_MAX     = 30;
 const DEMO_IP_MINUTES = 60;
@@ -32,15 +33,13 @@ if (!throttle_allow($pdo, 'demo', client_ip(), DEMO_IP_MAX, DEMO_IP_MINUTES)) {
     $fail(t('Demasiadas entradas na demonstração a partir desta ligação. Tenta mais tarde.'));
 }
 
-$st = $pdo->prepare('SELECT id, username FROM users WHERE email = :e LIMIT 1');
+$st = $pdo->prepare('SELECT id FROM users WHERE email = :e LIMIT 1');
 $st->execute([':e' => DEMO_EMAIL]);
 $demo = $st->fetch();
 if (!$demo) {
     $fail(t('A demonstração não está disponível neste momento. Tenta daqui a pouco.'));
 }
 
-session_regenerate_id(true);
-$_SESSION['user_id']  = (int) $demo['id'];
-$_SESSION['username'] = $demo['username'];
+session_login($pdo, (int) $demo['id']);
 header('Location: ../dashboard.php');
 exit;
