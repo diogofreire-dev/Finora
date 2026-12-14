@@ -6,6 +6,7 @@
 //   - texto guardado: descrições com quebras de linha e < > voltam limpas e curtas
 //   - resposta: sites, emails e telefones são retirados; valores e datas ficam
 // Uso: php tests/ai_tools_test.php   (sai com código 1 se algum caso falhar)
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }   // só na linha de comandos, nunca pelo browser
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../site/helpers/ai_assistant.php';
 

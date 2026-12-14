@@ -1,5 +1,6 @@
 <?php
 // tests/browser.php — peças comuns aos testes que usam o site como uma pessoa (session_test, transactions_test).
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }   // só na linha de comandos, nunca pelo browser
 
 $fail = 0;
 function check(string $name, bool $ok, string $detail = ''): void {

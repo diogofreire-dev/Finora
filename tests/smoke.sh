@@ -31,6 +31,12 @@ check() {   # check <caminho> [estado esperado]
 # Páginas públicas
 for p in index.php privacidade.php termos.php auth/login.php auth/register.php auth/forgot_password.php; do check "$p"; done
 
+# Os scripts de linha de comandos não podem correr a partir da internet (criam contas e gastam quota da IA)
+for p in ../tests/browser.php ../cron/send_reminders.php ../database/seed_demo.php; do check "$p" 404; done
+for f in "$(dirname "$0")"/*.php; do
+  grep -q "PHP_SAPI !== 'cli'" "$f" || { echo "✗ $f → falta a guarda PHP_SAPI no início"; fail=1; }
+done
+
 # Content-Security-Policy com nonce (helpers/security_headers.php): o cabeçalho existe e o nonce
 # do cabeçalho é o mesmo que está nos <script> da página
 csp_page="$(curl -s -D - "$BASE/index.php")"

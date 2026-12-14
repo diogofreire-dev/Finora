@@ -2,6 +2,7 @@
 // tests/emails_sem_emojis_test.php — os emails da Finora não levam emojis.
 // Gera o HTML de cada email em PT e EN (sem enviar nada) e procura emojis.
 // Uso: php tests/emails_sem_emojis_test.php   (sai com código 1 se algum email tiver um emoji)
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }   // só na linha de comandos, nunca pelo browser
 require_once __DIR__ . '/../site/helpers/i18n.php';
 require_once __DIR__ . '/../site/helpers/format.php';
 require_once __DIR__ . '/../config/EmailService.php';

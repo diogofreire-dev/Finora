@@ -3,6 +3,7 @@
 //   php tests/i18n_missing.php [língua=en] [ficheiros…]   (sem ficheiros: todo o site/)
 // Lê o código com o tokenizer do PHP: apanha todos os textos fixos dentro da chamada,
 // incluindo os dois lados de um ternário — t($n === 1 ? '1 cartão' : '{n} cartões').
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }   // só na linha de comandos, nunca pelo browser
 $lang  = $argv[1] ?? 'en';
 $files = array_slice($argv, 2);
 if (!$files) {
