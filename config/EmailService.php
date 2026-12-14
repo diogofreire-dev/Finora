@@ -97,6 +97,13 @@ class EmailService {
         catch (Exception $e) { error_log($e->getMessage()); return false; }
     }
 
+    // $googleEmail: a conta Google que foi ligada, ou null quando foi desligada
+    public function sendGoogleLinkNotification($email, $username, ?string $googleEmail) {
+        $subject = $googleEmail !== null ? t('Conta Google ligada — Finora') : t('Conta Google desligada — Finora');
+        try { return $this->sendMail($email, $subject, $this->tplGoogleLink($username, $googleEmail)); }
+        catch (Exception $e) { error_log($e->getMessage()); return false; }
+    }
+
     public function sendAccountDeletedNotification($email, $username) {
         try { return $this->sendMail($email, t('Conta apagada — Finora'), $this->tplAccountDeleted($username)); }
         catch (Exception $e) { error_log($e->getMessage()); return false; }
@@ -423,12 +430,41 @@ HTML;
         return $this->base($this->L('A tua palavra-passe da Finora foi alterada'), $body);
     }
 
+    private function tplGoogleLink(string $username, ?string $googleEmail): string {
+        $linked = $googleEmail !== null;
+        $h = $linked ? $this->header('Conta Google ligada', 'Há uma forma nova de entrar na tua conta')
+                     : $this->header('Conta Google desligada', 'Passas a entrar com email e palavra-passe');
+        $text = $linked ? $this->L('A conta Google {email} foi ligada à tua conta Finora. A partir de agora, quem tiver acesso a ela consegue entrar.', ['email' => $googleEmail])
+                        : $this->L('A conta Google que estava ligada à tua conta Finora foi desligada. Se não souberes a palavra-passe, podes criar uma nova em «Esqueci-me», na página de login.');
+        $warn = $linked ? $this->L('Muda já a palavra-passe e desliga a conta Google em Definições › Acesso à conta. Mudar a palavra-passe termina a sessão em todos os outros dispositivos.')
+                        : $this->L('Alguém com acesso à tua sessão desligou a conta. Muda já a palavra-passe: termina a sessão em todos os outros dispositivos.');
+        $url  = $this->baseUrl . '/pages/settings.php';
+        $body = $h . <<<HTML
+        <tr><td style="padding:40px 32px 32px">
+          <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username)}</p>
+          <p style="margin:0 0 24px;font-size:15px;color:#5f6982;line-height:1.7">{$text}</p>
+
+          <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdf2f2;border:1px solid #fca5a5;border-radius:10px;margin-bottom:28px"><tr><td style="padding:14px 18px">
+            <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('Não foste tu?')}</div>
+            <div style="font-size:13px;color:#b91c1c">{$warn}</div>
+          </td></tr></table>
+
+          <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px"><tr><td align="center">
+            <a href="{$url}" style="display:inline-block;background:#14213d;color:#f3e7c8;text-decoration:none;font-size:15px;font-weight:600;padding:13px 36px;border-radius:10px">{$this->L('Abrir as Definições')}</a>
+          </td></tr></table>
+
+          <p style="margin:0;font-size:12px;color:#9ca3af;line-height:1.6">{$this->L('Este email é um aviso de segurança automático.')}</p>
+        </td></tr>
+HTML;
+        return $this->base($linked ? $this->L('Uma conta Google foi ligada à tua conta Finora') : $this->L('A conta Google foi desligada da tua conta Finora'), $body);
+    }
+
     private function tplAccountDeleted(string $username): string {
         $h = $this->header('Conta apagada', 'A tua conta e todos os dados foram apagados');
         $body = $h . <<<HTML
         <tr><td style="padding:40px 32px 32px">
           <p style="margin:0 0 12px;font-size:16px;color:#14213d;font-weight:600">{$this->hi($username, '.')}</p>
-          <p style="margin:0 0 24px;font-size:15px;color:#5f6982;line-height:1.7">{$this->L('A tua conta Finora foi apagada, com todos os cartões, transações, orçamentos, lembretes, poupanças e metas. Não guardámos cópia.')}</p>
+          <p style="margin:0 0 24px;font-size:15px;color:#5f6982;line-height:1.7">{$this->L('A tua conta Finora foi apagada, com todos os cartões, transações, orçamentos, lembretes, poupanças e metas. As cópias de segurança que ainda os tenham são apagadas ao fim de 14 dias.')}</p>
 
           <table class="info-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdf2f2;border:1px solid #fca5a5;border-radius:10px;margin-bottom:28px"><tr><td style="padding:14px 18px">
             <div style="font-size:13px;font-weight:600;color:#991b1b;margin-bottom:3px">{$this->L('Não foste tu?')}</div>

@@ -46,3 +46,18 @@ function session_expire(): void {
     session_regenerate_id(true);
     $_SESSION['login_error'] = t('A tua sessão terminou por segurança. Entra outra vez.');
 }
+
+// ── Ligar uma conta Google ───────────────────────────────────────────────────
+// Só depois de a pessoa confirmar a palavra-passe nas Definições, e durante poucos minutos. Sem isto, quem
+// apanhasse uma sessão aberta ligava o Google dele à conta e continuava a entrar depois de o dono mudar a
+// palavra-passe (e podia apagar a conta, que com Google ligado só pede o email).
+const GOOGLE_LINK_MINUTES = 10;
+
+function google_link_allow(int $uid): void {
+    $_SESSION['google_link'] = ['uid' => $uid, 'until' => time() + GOOGLE_LINK_MINUTES * 60];
+}
+
+function google_link_allowed(int $uid): bool {
+    $link = $_SESSION['google_link'] ?? null;
+    return is_array($link) && $uid > 0 && $link['uid'] === $uid && $link['until'] >= time();
+}

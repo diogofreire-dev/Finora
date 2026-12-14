@@ -2,7 +2,8 @@
 // tests/session_test.php — mudar a palavra-passe termina as outras sessões da conta.
 // Precisa da base de dados e do site a correr. Cria uma conta temporária (@finora.test) e apaga-a no fim.
 //   - quem muda a palavra-passe nas Definições continua com sessão; os outros browsers saem
-//   - uma sessão antiga não consegue ligar uma conta Google (era uma forma de continuar a entrar)
+//   - ligar uma conta Google pede a palavra-passe (senão, uma sessão roubada ficava com outra entrada na conta)
+//   - uma sessão antiga não consegue ligar uma conta Google, mesmo que já a tivesse confirmado
 //   - recuperar a palavra-passe por email termina todas as sessões
 // Uso: php tests/session_test.php http://localhost/Finora/site   (sai com código 1 se algum caso falhar)
 // Mudar a palavra-passe envia um email de aviso: corre isto com a chave da Brevo do ficheiro de exemplo.
@@ -51,9 +52,19 @@ $uid = (int) $pdo->lastInsertId();
 register_shutdown_function(fn() => $pdo->prepare('DELETE FROM users WHERE id = :id')->execute([':id' => $uid]));
 $pdo->prepare('INSERT INTO user_settings (user_id, onboarded) VALUES (:id, 1)')->execute([':id' => $uid]);
 
-echo "Mudar a palavra-passe nas Definições\n";
 [$me, $other, $thief] = [new Browser($base), new Browser($base), new Browser($base)];
 check('três browsers entram na mesma conta', $me->login($email, $p1) && $other->login($email, $p1) && $thief->login($email, $p1));
+
+echo "Ligar uma conta Google pede a palavra-passe\n";
+$google = fn(string $url): bool => str_starts_with($url, 'https://accounts.google.com/');
+$to = $thief->req('auth/google_redirect.php?link=1')[1];
+check('abrir o endereço diretamente não chega ao Google', !$google($to) && str_contains($to, 'settings.php'), 'foi para ' . strtok($to, '?'));
+$thief->post('pages/settings.php', ['action' => 'link_google', 'current_password_google' => 'errada']);
+check('com a palavra-passe errada também não', !$google($thief->req('auth/google_redirect.php?link=1')[1]));
+$to = $thief->post('pages/settings.php', ['action' => 'link_google', 'current_password_google' => $p1])[1];
+check('com a palavra-passe certa segue para o Google', str_contains($to, 'google_redirect.php') && $google($thief->req('auth/google_redirect.php?link=1')[1]), "foi para $to");
+
+echo "Mudar a palavra-passe nas Definições\n";
 check('os três veem a conta', $me->inside() && $other->inside() && $thief->inside());
 $me->post('pages/settings.php', ['action' => 'change_password', 'current_password' => $p1, 'new_password' => $p2, 'confirm_password' => $p2]);
 $st = $pdo->prepare('SELECT password_hash FROM users WHERE id = :id');

@@ -4,24 +4,30 @@
 session_start();
 require_once __DIR__ . '/../../config/google_oauth.php';
 
-// Modo vincular conta
-if (isset($_GET['link']) && !empty($_SESSION['user_id'])) {
-    // A conta de demonstração é partilhada: ligá-la a um Google dava a alguém uma entrada só sua
+// Ligar uma conta Google (Definições). Esta página não passa pelo auth.php: confirmar aqui que a sessão
+// ainda vale e que a palavra-passe foi pedida há pouco (ver session.php).
+if (isset($_GET['link'])) {
     require_once __DIR__ . '/../../config/db.php';
     require_once __DIR__ . '/../helpers/demo.php';
-    // Esta página não passa pelo auth.php: confirmar aqui que a sessão ainda vale (a palavra-passe não mudou)
     require_once __DIR__ . '/../helpers/session.php';
     if (!session_is_valid($pdo)) {
         session_expire();
         header('Location: login.php');
         exit;
     }
+    // A conta de demonstração é partilhada: ligá-la a um Google dava a alguém uma entrada só sua
     if (demo_user_id($pdo) === (int) $_SESSION['user_id']) {
         $_SESSION['demo_notice'] = 1;
         header('Location: ../pages/settings.php');
         exit;
     }
-    $_SESSION['google_link_uid'] = $_SESSION['user_id'];
+    if (!google_link_allowed((int) $_SESSION['user_id'])) {
+        $_SESSION['flash_settings'] = [['info', t('Confirma a tua palavra-passe para ligares uma conta Google.')], 'formGoogle'];
+        header('Location: ../pages/settings.php');
+        exit;
+    }
+} else {
+    unset($_SESSION['google_link']);   // login normal com Google: um pedido de ligação a meio fica sem efeito
 }
 
 // Gerar state anti-CSRF

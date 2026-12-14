@@ -21,6 +21,8 @@ $emails = [
     'orçamento (excedido)' => ['tplBudgetAlert', ['Marta', $bud + ['percentage' => 112]]],
     'mudar email'          => ['tplEmailChange', ['Marta', 'novo@finora.example', 'https://finora.example/c']],
     'palavra-passe'        => ['tplPasswordChanged', ['Marta']],
+    'Google ligado'        => ['tplGoogleLink', ['Marta', 'marta@gmail.example']],
+    'Google desligado'     => ['tplGoogleLink', ['Marta', null]],
     'conta apagada'        => ['tplAccountDeleted', ['Marta']],
 ];
 // Pictogramas, símbolos e setas com desenho de emoji, e o seletor que transforma um carácter em emoji (FE0F)

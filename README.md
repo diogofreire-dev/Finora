@@ -58,7 +58,7 @@ A aplicação passou por uma auditoria baseada no OWASP Top 10. As correções e
 - **Força bruta:** limite de tentativas no login, no registo, na recuperação de palavra-passe e na verificação de email. Os IPs são guardados só como hash.
 - **Palavras-passe e tokens:** `password_hash`; os tokens de recuperação e de verificação são guardados como hash e expiram.
 - **Sessões:** cookie `HttpOnly` e `SameSite`, novo ID de sessão no login, e as sessões de contas apagadas são terminadas. Mudar ou recuperar a palavra-passe termina todas as outras sessões da conta.
-- **Reautenticação:** as ações irreversíveis, como apagar a conta, pedem a palavra-passe outra vez.
+- **Reautenticação:** mudar o email ou a palavra-passe, ligar uma conta Google e apagar a conta pedem confirmação outra vez, para uma sessão roubada não chegar. Mudar a palavra-passe nas Definições, ligar ou desligar o Google e apagar a conta enviam um aviso por email.
 - **Segredos:** nenhuma chave no código. Ficam em `config/*.php`, que está fora do git, com ficheiros `.example.php` como modelo.
 - **APIs externas:** são chamadas só a partir do servidor (a chave da IA nunca chega ao browser), com verificação de certificado TLS.
 - **Prompt injection:** o Assistente usa ferramentas para ir buscar os dados, mas a segurança não depende de o modelo obedecer. As ferramentas são só de leitura, a conta vem sempre da sessão (nenhuma ferramenta recebe um `user_id`), os argumentos são validados e a resposta é limpa de sites, emails e telefones antes de chegar ao browser, onde é mostrada como texto. Num teste com o modelo verdadeiro, o modelo foi enganado e foi esta limpeza que travou o ataque. Detalhes e testes em [docs/SEGURANCA_IA.md](docs/SEGURANCA_IA.md).
